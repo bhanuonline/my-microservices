@@ -1,0 +1,14 @@
+# Seed copy — verify against NSE's current ind_niftybanklist.csv and re-import when it changes.
+Company Name,Industry,Symbol,Series
+AU Small Finance Bank Ltd.,Financial Services,AUBANK,EQ
+Axis Bank Ltd.,Financial Services,AXISBANK,EQ
+Bank of Baroda,Financial Services,BANKBARODA,EQ
+Canara Bank,Financial Services,CANBK,EQ
+Federal Bank Ltd.,Financial Services,FEDERALBNK,EQ
+HDFC Bank Ltd.,Financial Services,HDFCBANK,EQ
+ICICI Bank Ltd.,Financial Services,ICICIBANK,EQ
+IDFC First Bank Ltd.,Financial Services,IDFCFIRSTB,EQ
+IndusInd Bank Ltd.,Financial Services,INDUSINDBK,EQ
+Kotak Mahindra Bank Ltd.,Financial Services,KOTAKBANK,EQ
+Punjab National Bank,Financial Services,PNB,EQ
+State Bank of India,Financial Services,SBIN,EQ

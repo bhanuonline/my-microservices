@@ -455,3 +455,28 @@ Crude Oil?
   Step 1: GET /api/instruments/futures?underlying=CRUDEOIL  (find symbol)
   Step 2: Use {{crudeSymbol}} in any endpoint above
 ```
+
+---
+
+## GET /api/stocks/indicators/adx-series — daily ADX history
+
+Day-by-day ADX, +DI and −DI for one stock. Web page: **`/live/adx`** (sidebar → *Daily ADX*),
+deep-linkable as `/live/adx?symbol=HDFCBANK-EQ&range=180&period=14`.
+
+| Param | Required | Default | Notes |
+|---|---|---|---|
+| `symbol` | yes | — | e.g. `HDFCBANK-EQ` |
+| `from` | no | `to − 90 days` | ISO date |
+| `to` | no | today (IST) | ISO date, capped at today |
+| `period` | no | `14` | 2–50 |
+
+Errors: `400` bad range / period (`{"error": "..."}`), `404` unknown symbol.
+
+**Storage:** completed days are saved in the `adx_daily` table (unique on `symbol, period, trade_date`,
+created by `ddl-auto=update`). If every trading day in the range is already saved and the range ends
+before today, the response comes from the DB (`"source": "DB"`). Otherwise daily candles are fetched
+with ~200 days of warm-up, ADX is recomputed, completed days are upserted, and `"source": "COMPUTED"`.
+Today's bar is returned with `"live": true` and is never saved.
+
+`strength`: `RANGING` (< 20) · `DEVELOPING` (20–25) · `TRENDING` (25–40) · `VERY_STRONG` (> 40).
+`direction`: `BULLISH` when +DI > −DI, `BEARISH` when −DI > +DI.

@@ -1,0 +1,52 @@
+# Seed copy — verify against NSE's current ind_nifty50list.csv and re-import when it changes.
+Company Name,Industry,Symbol,Series
+Adani Enterprises Ltd.,Metals & Mining,ADANIENT,EQ
+Adani Ports and Special Economic Zone Ltd.,Services,ADANIPORTS,EQ
+Apollo Hospitals Enterprise Ltd.,Healthcare,APOLLOHOSP,EQ
+Asian Paints Ltd.,Consumer Durables,ASIANPAINT,EQ
+Axis Bank Ltd.,Financial Services,AXISBANK,EQ
+Bajaj Auto Ltd.,Automobile and Auto Components,BAJAJ-AUTO,EQ
+Bajaj Finance Ltd.,Financial Services,BAJFINANCE,EQ
+Bajaj Finserv Ltd.,Financial Services,BAJAJFINSV,EQ
+Bharat Electronics Ltd.,Capital Goods,BEL,EQ
+Bharti Airtel Ltd.,Telecommunication,BHARTIARTL,EQ
+Cipla Ltd.,Healthcare,CIPLA,EQ
+Coal India Ltd.,Oil Gas & Consumable Fuels,COALINDIA,EQ
+Dr. Reddy's Laboratories Ltd.,Healthcare,DRREDDY,EQ
+Eicher Motors Ltd.,Automobile and Auto Components,EICHERMOT,EQ
+Eternal Ltd.,Consumer Services,ETERNAL,EQ
+Grasim Industries Ltd.,Construction Materials,GRASIM,EQ
+HCL Technologies Ltd.,Information Technology,HCLTECH,EQ
+HDFC Bank Ltd.,Financial Services,HDFCBANK,EQ
+HDFC Life Insurance Company Ltd.,Financial Services,HDFCLIFE,EQ
+Hindalco Industries Ltd.,Metals & Mining,HINDALCO,EQ
+Hindustan Unilever Ltd.,Fast Moving Consumer Goods,HINDUNILVR,EQ
+ICICI Bank Ltd.,Financial Services,ICICIBANK,EQ
+InterGlobe Aviation Ltd.,Services,INDIGO,EQ
+Infosys Ltd.,Information Technology,INFY,EQ
+ITC Ltd.,Fast Moving Consumer Goods,ITC,EQ
+Jio Financial Services Ltd.,Financial Services,JIOFIN,EQ
+JSW Steel Ltd.,Metals & Mining,JSWSTEEL,EQ
+Kotak Mahindra Bank Ltd.,Financial Services,KOTAKBANK,EQ
+Larsen & Toubro Ltd.,Construction,LT,EQ
+Mahindra & Mahindra Ltd.,Automobile and Auto Components,M&M,EQ
+Maruti Suzuki India Ltd.,Automobile and Auto Components,MARUTI,EQ
+Max Healthcare Institute Ltd.,Healthcare,MAXHEALTH,EQ
+Nestle India Ltd.,Fast Moving Consumer Goods,NESTLEIND,EQ
+NTPC Ltd.,Power,NTPC,EQ
+Oil & Natural Gas Corporation Ltd.,Oil Gas & Consumable Fuels,ONGC,EQ
+Power Grid Corporation of India Ltd.,Power,POWERGRID,EQ
+Reliance Industries Ltd.,Oil Gas & Consumable Fuels,RELIANCE,EQ
+SBI Life Insurance Company Ltd.,Financial Services,SBILIFE,EQ
+State Bank of India,Financial Services,SBIN,EQ
+Shriram Finance Ltd.,Financial Services,SHRIRAMFIN,EQ
+Sun Pharmaceutical Industries Ltd.,Healthcare,SUNPHARMA,EQ
+Tata Consumer Products Ltd.,Fast Moving Consumer Goods,TATACONSUM,EQ
+Tata Motors Passenger Vehicles Ltd.,Automobile and Auto Components,TMPV,EQ
+Tata Steel Ltd.,Metals & Mining,TATASTEEL,EQ
+Tata Consultancy Services Ltd.,Information Technology,TCS,EQ
+Tech Mahindra Ltd.,Information Technology,TECHM,EQ
+Titan Company Ltd.,Consumer Durables,TITAN,EQ
+Trent Ltd.,Consumer Services,TRENT,EQ
+UltraTech Cement Ltd.,Construction Materials,ULTRACEMCO,EQ
+Wipro Ltd.,Information Technology,WIPRO,EQ

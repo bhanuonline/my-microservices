@@ -1,0 +1,12 @@
+# Seed copy — verify against NSE's current ind_niftyitlist.csv and re-import when it changes.
+Company Name,Industry,Symbol,Series
+Coforge Ltd.,Information Technology,COFORGE,EQ
+HCL Technologies Ltd.,Information Technology,HCLTECH,EQ
+Infosys Ltd.,Information Technology,INFY,EQ
+LTIMindtree Ltd.,Information Technology,LTIM,EQ
+Mphasis Ltd.,Information Technology,MPHASIS,EQ
+Oracle Financial Services Software Ltd.,Information Technology,OFSS,EQ
+Persistent Systems Ltd.,Information Technology,PERSISTENT,EQ
+Tata Consultancy Services Ltd.,Information Technology,TCS,EQ
+Tech Mahindra Ltd.,Information Technology,TECHM,EQ
+Wipro Ltd.,Information Technology,WIPRO,EQ

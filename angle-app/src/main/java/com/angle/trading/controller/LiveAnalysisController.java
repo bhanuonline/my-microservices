@@ -16,6 +16,12 @@ public class LiveAnalysisController {
         return "live/analysis";
     }
 
+    /** Daily ADX / +DI / −DI page — data from /api/stocks/indicators/adx-series. */
+    @GetMapping("/live/adx")
+    public String adxPage() {
+        return "live/adx";
+    }
+
     /** Multi-symbol watchlist page. */
     @GetMapping("/live/watchlist")
     public String watchlistPage() {

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Index Heatmap — AngleApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <div th:replace="~{fragments/theme-head :: themeHead}"></div>
+  <link rel="stylesheet" th:href="@{/css/app-shell.css}">
+  <link rel="stylesheet" th:href="@{/css/heatmap.css}">
+</head>
+<body th:attr="data-index=${indexCode}">
+<div class="app-shell">
+<div th:replace="~{fragments/app-sidebar :: sidebar(active='heatmap')}"></div>
+<main class="app-main">
+<div class="hm-page">
+
+  <header class="hm-header">
+    <div class="hm-titles">
+      <nav class="hm-crumb" aria-label="Breadcrumb"><a href="/heatmap">Index Heatmap</a><span aria-hidden="true">/</span><span id="crumbName">…</span></nav>
+      <h1><span id="title">…</span> <span class="hm-muted" style="font-size:16px" id="subtitle"></span></h1>
+    </div>
+    <nav class="hm-tabs" id="tabs" aria-label="Other indices"></nav>
+  </header>
+
+  <div class="hm-note">Buy / Sell signals are a rule-based screen, not investment advice from a SEBI-registered adviser. Backtest the rules and size positions to your own risk before trading.</div>
+  <div class="hm-error" id="errorBox" hidden></div>
+
+  <!-- Filters -->
+  <section class="hm-card hm-filters" aria-label="Filters">
+    <div class="hm-field">
+      <span class="hm-field-label">ADX (14)</span>
+      <div class="hm-row">
+        <div class="hm-seg" role="group" aria-label="ADX comparison" id="opSeg"></div>
+        <label><span class="sr-only">ADX threshold</span>
+          <input class="hm-num" id="threshold" type="number" min="0" max="100" step="1" value="20"></label>
+        <div class="hm-row" id="quick"></div>
+      </div>
+    </div>
+    <div class="hm-field">
+      <span class="hm-field-label">Close vs EMA / 200 DMA (daily)</span>
+      <div class="hm-seg" role="group" aria-label="Moving average filter" id="emaSeg"></div>
+    </div>
+    <div class="hm-field">
+      <span class="hm-field-label">Signal</span>
+      <div class="hm-row">
+        <div class="hm-seg" role="group" aria-label="Signal horizon" id="horizonSeg"></div>
+        <div class="hm-seg" role="group" aria-label="Signal type" id="sigSeg"></div>
+      </div>
+    </div>
+    <div class="hm-field">
+      <span class="hm-field-label">Colour tiles by</span>
+      <div class="hm-seg" role="group" aria-label="Colour by" id="colorSeg"></div>
+    </div>
+    <div class="hm-match">
+      <span class="mono" id="matchCount">—</span>
+      <span class="hm-muted small" id="filterText"></span>
+    </div>
+  </section>
+
+  <section class="hm-stats" id="summary" aria-label="Summary of matching companies"></section>
+
+  <!-- Heatmap + detail -->
+  <div class="hm-split-layout">
+    <section class="hm-card hm-heat" aria-label="Company heatmap">
+      <div class="hm-heat-head">
+        <h2>Heatmap <span class="hm-muted small">· faded tiles don’t match the filter</span></h2>
+        <div class="hm-scale" id="legend"></div>
+      </div>
+      <div class="hm-tiles" id="tiles"><div class="hm-empty">Loading…</div></div>
+      <p class="hm-foot" id="tileHelp"></p>
+    </section>
+
+    <aside class="hm-card hm-panel" id="panel" aria-label="Selected company" aria-live="polite"></aside>
+  </div>
+
+  <!-- Table -->
+  <section class="hm-card" aria-label="Matching companies" style="display:flex;flex-direction:column;gap:12px">
+    <div class="hm-heat-head">
+      <h2>Matching companies <span class="hm-muted small" id="sortText"></span></h2>
+      <div class="hm-row">
+        <div class="hm-seg" role="group" aria-label="Sort table" id="sortSeg"></div>
+        <button type="button" class="hm-btn" onclick="exportCsv()">Export CSV</button>
+      </div>
+    </div>
+    <div class="hm-table-wrap">
+      <table class="hm-table">
+        <thead><tr>
+          <th>Company</th><th class="r">Close</th><th class="r">ADX</th><th class="r">+DI / −DI</th><th class="r">RSI</th>
+          <th class="r">EMA 20</th><th class="r">EMA 50</th><th class="r">EMA 200</th><th class="r">200 DMA</th>
+          <th>Short term</th><th>Long term</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <p class="hm-empty" id="noRows" hidden>No company matches this filter. Try a lower ADX threshold, “Any” moving average or “All” signals.</p>
+  </section>
+
+  <!-- Rules -->
+  <section class="hm-card" aria-label="How the signals work" style="display:flex;flex-direction:column;gap:14px">
+    <h2>How the signals work</h2>
+    <p style="font-size:13px">Each rule adds or subtracts points. Score ≥ 5 = Strong buy · 3 to 4 = Buy · −2 to 2 = Hold · −3 to −4 = Sell · ≤ −5 = Strong sell. “Sell” means exit or avoid a long position. Short selling is only possible intraday or in F&amp;O.</p>
+    <div class="hm-rules">
+      <div class="hm-rulebook">
+        <b style="font-size:14px">Short term · swing, 2–6 weeks</b>
+        <span class="hm-muted">Max score 8. A buy is held back when RSI is above 75.</span>
+        <div>
+          <div class="rule"><span>Close above / below EMA 20</span><span>+1 / −1</span></div>
+          <div class="rule"><span>EMA 20 above / below EMA 50</span><span>+1 / −1</span></div>
+          <div class="rule"><span>ADX ≥ 20 with +DI / −DI leading (below 20: 0)</span><span>+2 / −2</span></div>
+          <div class="rule"><span>RSI 50–70 · 40–50 · above 70 or below 40</span><span>+1 · 0 · −1</span></div>
+          <div class="rule"><span>MACD above / below its signal line</span><span>+1 / −1</span></div>
+          <div class="rule"><span>Supertrend (10, 3) Buy / Sell</span><span>+1 / −1</span></div>
+          <div class="rule"><span>Volume ≥ 1.5× 20-day average, with / against the move</span><span>+1 / −1</span></div>
+        </div>
+        <b>Exit and holding rules</b>
+        <span>• Stop-loss 1.5 × ATR(14) below entry; target 2 × that risk (2 : 1)</span>
+        <span>• Exit on 2 closes below EMA 20 or when Supertrend flips to Sell</span>
+        <span>• Exit if the target isn’t reached in 20 sessions</span>
+      </div>
+      <div class="hm-rulebook">
+        <b style="font-size:14px">Long term · positional, 6–12 months+</b>
+        <span class="hm-muted">Max score 7.</span>
+        <div>
+          <div class="rule"><span>Close above / below 200 DMA</span><span>+2 / −2</span></div>
+          <div class="rule"><span>EMA 50 above / below EMA 200</span><span>+1 / −1</span></div>
+          <div class="rule"><span>200 DMA rising / falling (vs 20 sessions ago)</span><span>+1 / −1</span></div>
+          <div class="rule"><span>Bullish stack 20 &gt; 50 &gt; 200 / bearish stack / mixed</span><span>+1 / −1 / 0</span></div>
+          <div class="rule"><span>Within 15% of 52-week high · more than 30% below</span><span>+1 · −1</span></div>
+          <div class="rule"><span>ADX ≥ 25 with +DI / −DI leading</span><span>+1 / −1</span></div>
+        </div>
+        <b>Exit and holding rules</b>
+        <span>• Buy in 2–3 parts; add on dips to EMA 50</span>
+        <span>• Exit on a weekly close below 200 DMA or a death cross (EMA 50 below EMA 200)</span>
+        <span>• Once up 25%, trail the stop to a weekly close below EMA 50</span>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+
+<script th:src="@{/js/heatmap-common.js}"></script>
+<script th:inline="none">
+const CODE = document.body.dataset.index;
+const st = { op: '>', threshold: 20, ema: 'any', colorBy: 'signal', horizon: 'st', sig: 'all', sortBy: 'score', selected: null };
+let detail = null, rows = [], sparkCache = {};
+const { esc, money, f1, BULL, BEAR, GREY, VERDICT } = HM;
+
+// ── Load ───────────────────────────────────────────────────────
+async function load() {
+  try {
+    const [d, ov] = await Promise.all([
+      fetch('/api/heatmap/indices/' + encodeURIComponent(CODE)).then(r => { if (!r.ok) throw new Error(r.status === 404 ? 'Index not found' : 'HTTP ' + r.status); return r.json(); }),
+      fetch('/api/heatmap/indices').then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    detail = d;
+    rows = d.rows.map(enrich);
+    document.title = d.name + ' — Index Heatmap';
+    document.getElementById('crumbName').textContent = d.name;
+    document.getElementById('title').textContent = d.name;
+    document.getElementById('subtitle').textContent = `· ${d.count} companies · daily${d.asOf ? ' · as of ' + HM.date(d.asOf) : ''}`;
+    if (ov) document.getElementById('tabs').innerHTML = ov.indices.map(ix =>
+      `<a href="/heatmap/${encodeURIComponent(ix.code)}" class="${ix.code === d.code ? 'on' : ''}"${ix.code === d.code ? ' aria-current="page"' : ''}>${esc(ix.name)}</a>`).join('');
+    const first = rows.find(r => r.hasData);
+    st.selected = new URLSearchParams(location.search).get('symbol') || (first ? first.symbol : null);
+    if (!d.withData) HM.showError('No snapshot yet for this index. Go back to the overview and press Refresh, or wait for the post-market job.');
+    render();
+  } catch (e) {
+    HM.showError('Could not load this index: ' + e.message);
+  }
+}
+
+const pct = (a, b) => a != null && b ? (a / b - 1) * 100 : null;
+function enrich(r) {
+  return { ...r, d20: pct(r.close, r.ema20), d50: pct(r.close, r.ema50), d200: pct(r.close, r.ema200), ddma: pct(r.close, r.sma200),
+           bullDi: r.plusDi != null && r.minusDi != null && r.plusDi >= r.minusDi };
+}
+
+// ── Filtering & colour ────────────────────────────────────────
+const isBuy = v => v === 'BUY' || v === 'STRONG_BUY', isSell = v => v === 'SELL' || v === 'STRONG_SELL';
+const sigOf = r => st.horizon === 'st' ? r.shortTerm : r.longTerm;
+const adxLevel = a => a < 25 ? 0 : a < 30 ? 1 : a < 40 ? 2 : 3;
+const emaLevel = d => { const x = Math.abs(d); return x < 2 ? 0 : x < 5 ? 1 : x < 10 ? 2 : 3; };
+
+function emaOk(r) {
+  const gt = (a, b) => a != null && b != null && a > b;
+  switch (st.ema) {
+    case 'a20': return r.d20 > 0;
+    case 'a50': return r.d50 > 0;
+    case 'a200': return r.d200 > 0;
+    case 'stack': return r.stack === 'BULLISH';
+    case 'b200': return r.d200 != null && r.d200 < 0;
+    case 'dma': return r.ddma > 0;
+    case 'bdma': return r.ddma != null && r.ddma < 0;
+    default: return true;
+  }
+}
+function sigOk(r) {
+  const v = sigOf(r).verdict;
+  return st.sig === 'all' || (st.sig === 'buy' && isBuy(v)) || (st.sig === 'sell' && isSell(v)) || (st.sig === 'hold' && v === 'HOLD');
+}
+function matches(r) {
+  if (!r.hasData || r.adx == null) return false;
+  const adxOk = st.op === '>' ? r.adx > st.threshold : r.adx < st.threshold;
+  return adxOk && emaOk(r) && sigOk(r);
+}
+function colorFor(r) {
+  if (!r.hasData) return ['#f1f5f9', '#64748b'];
+  if (st.colorBy === 'signal') return VERDICT[sigOf(r).verdict];
+  if (st.colorBy === 'ema200') return r.d200 == null ? GREY : (r.d200 >= 0 ? BULL : BEAR)[emaLevel(r.d200)];
+  if (r.adx == null || r.adx < 20) return GREY;
+  return (r.bullDi ? BULL : BEAR)[adxLevel(r.adx)];
+}
+const strengthOf = a => a == null ? '—' : a < 20 ? 'Ranging' : a < 25 ? 'Developing' : a < 40 ? 'Trending' : 'Very strong';
+const adxColor = r => r.adx == null || r.adx < 20 ? GREY : (r.bullDi ? BULL : BEAR)[adxLevel(r.adx)];
+const pctTxt = d => d == null ? '' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%';
+const pctCls = d => d == null ? '' : d >= 0 ? 'up' : 'down';
+const horizonName = () => st.horizon === 'st' ? 'short-term' : 'long-term';
+
+// ── Render ─────────────────────────────────────────────────────
+function render() {
+  renderControls();
+  const matched = rows.filter(matches);
+
+  document.getElementById('matchCount').innerHTML = `${matched.length}<span class="hm-muted" style="font-size:15px"> / ${detail.count}</span>`;
+  const emaLabel = { any: 'any moving average', a20: 'close above EMA 20', a50: 'close above EMA 50', a200: 'close above EMA 200',
+    stack: 'EMA 20 > 50 > 200', b200: 'close below EMA 200', dma: 'close above 200 DMA', bdma: 'close below 200 DMA' }[st.ema];
+  const sigLabel = { all: 'all signals', buy: horizonName() + ' buy', hold: horizonName() + ' hold', sell: horizonName() + ' sell' }[st.sig];
+  document.getElementById('filterText').textContent = `ADX ${st.op} ${st.threshold} · ${emaLabel} · ${sigLabel}`;
+
+  const cnt = f => matched.filter(r => f(sigOf(r).verdict)).length;
+  const card = (label, value, color) => `<div class="hm-card hm-stat"><div class="hm-stat-label">${label}</div><div class="mono" style="font-size:24px;font-weight:600;color:${color}">${value}</div></div>`;
+  document.getElementById('summary').innerHTML =
+    card('Match the filter', `${matched.length} of ${detail.count}`, 'inherit') +
+    card(`Buy (${horizonName()})`, cnt(isBuy), '#15803d') +
+    card('Of which strong buy', cnt(v => v === 'STRONG_BUY'), '#15803d') +
+    card('Hold', cnt(v => v === 'HOLD'), 'inherit') +
+    card(`Sell (${horizonName()})`, cnt(isSell), '#b91c1c');
+
+  // Legend
+  const key = ([bg, fg], label) => `<span class="k" style="background:${bg};color:${fg}">${label}</span>`;
+  let legend, title;
+  if (st.colorBy === 'signal') { title = st.horizon === 'st' ? 'Short-term signal' : 'Long-term signal';
+    legend = ['STRONG_SELL', 'SELL', 'HOLD', 'BUY', 'STRONG_BUY'].map(v => key(VERDICT[v], { STRONG_SELL: 'Strong sell', SELL: 'Sell', HOLD: 'Hold', BUY: 'Buy', STRONG_BUY: 'Strong buy' }[v])); }
+  else if (st.colorBy === 'ema200') { title = 'Close vs EMA 200';
+    legend = [[BEAR[3], '&lt; −10%'], [BEAR[2], '−5'], [BEAR[1], '−2'], [BEAR[0], '0'], [BULL[0], '0'], [BULL[1], '+2'], [BULL[2], '+5'], [BULL[3], '&gt; +10%']].map(([c, l]) => key(c, l)); }
+  else { title = 'ADX ▼ bear · bull ▲';
+    legend = [[BEAR[3], '40+'], [BEAR[2], '30'], [BEAR[1], '25'], [BEAR[0], '20'], [GREY, '&lt; 20'], [BULL[0], '20'], [BULL[1], '25'], [BULL[2], '30'], [BULL[3], '40+']].map(([c, l]) => key(c, l)); }
+  document.getElementById('legend').innerHTML = `<span style="margin-right:4px">${title}</span>` + legend.join('');
+
+  // Tiles
+  document.getElementById('tiles').innerHTML = rows.map(r => {
+    const [bg, fg] = colorFor(r), ok = matches(r), g = r.hasData ? sigOf(r) : null;
+    const [vbg, vfg] = g ? VERDICT[g.verdict] : GREY;
+    const sigStyle = st.colorBy === 'signal' ? 'background:rgba(255,255,255,.85);color:#0f172a' : `background:${vbg};color:${vfg};outline:1px solid rgba(15,23,42,.12)`;
+    const dot = d => `<i class="dot${d > 0 ? ' f' : ''}"></i>`;
+    const aria = r.hasData ? `${r.symbol}, ADX ${f1(r.adx)}, ${horizonName()} ${g.label}${ok ? '' : ', does not match filter'}` : `${r.symbol}, no data`;
+    return `<button type="button" class="hm-tile${ok ? '' : ' off'}${st.selected === r.symbol ? ' sel' : ''}" style="background:${bg};color:${fg}" data-sym="${esc(r.symbol)}" aria-label="${esc(aria)}">
+      <span class="t-top"><span class="t-sym">${esc(r.symbol)}</span><span style="font-size:11px;font-weight:700">${r.hasData ? (r.bullDi ? '▲' : '▼') : ''}</span></span>
+      <span class="t-adx">${r.hasData ? f1(r.adx) : '—'}</span>
+      ${r.hasData ? `<span class="t-dots"><span>${dot(r.d20)}20</span><span>${dot(r.d50)}50</span><span>${dot(r.d200)}200</span></span>
+      <span class="t-sig" style="${sigStyle}">${esc(g.label.toUpperCase())}</span>` : '<span class="t-dots">No data</span>'}
+    </button>`;
+  }).join('');
+  document.querySelectorAll('.hm-tile').forEach(b => b.onclick = () => select(b.dataset.sym));
+  document.getElementById('tileHelp').textContent = `Big number = ADX(14). ▲ +DI above −DI, ▼ −DI above +DI. Dots: filled = close above that EMA, hollow = below. Bottom label = ${horizonName()} signal. 200 DMA = simple average of the last 200 daily closes.`;
+
+  renderTable(matched);
+  renderPanel();
+}
+
+function renderControls() {
+  const set = k => v => { st[k] = v; render(); };
+  HM.segmented('opSeg', [['>', '>', 'ADX greater than'], ['<', '<', 'ADX less than']], st.op, set('op'));
+  document.getElementById('quick').innerHTML = [20, 25, 30, 40].map(n =>
+    `<button type="button" class="hm-chip${st.threshold === n ? ' on' : ''}" data-n="${n}" aria-pressed="${st.threshold === n}">${n}</button>`).join('');
+  document.querySelectorAll('#quick .hm-chip').forEach(b => b.onclick = () => { st.threshold = +b.dataset.n; document.getElementById('threshold').value = st.threshold; render(); });
+  HM.segmented('emaSeg', [['any', 'Any'], ['a20', 'Above 20'], ['a50', 'Above 50'], ['a200', 'Above 200'], ['stack', '20 > 50 > 200'], ['b200', 'Below 200'], ['dma', 'Above 200 DMA'], ['bdma', 'Below 200 DMA']], st.ema, set('ema'));
+  HM.segmented('horizonSeg', [['st', 'Short term'], ['lt', 'Long term']], st.horizon, set('horizon'));
+  HM.segmented('sigSeg', [['all', 'All'], ['buy', 'Buy'], ['hold', 'Hold'], ['sell', 'Sell']], st.sig, set('sig'));
+  HM.segmented('colorSeg', [['signal', 'Signal'], ['trend', 'ADX trend'], ['ema200', 'Distance from EMA 200']], st.colorBy, set('colorBy'));
+  HM.segmented('sortSeg', [['score', 'Signal score'], ['adx', 'ADX'], ['rsi', 'RSI']], st.sortBy, set('sortBy'));
+}
+document.getElementById('threshold').addEventListener('input', e => { const v = parseFloat(e.target.value); st.threshold = isNaN(v) ? 0 : v; render(); });
+
+function sorted(list) {
+  const key = { score: r => sigOf(r).score, adx: r => r.adx ?? -1, rsi: r => r.rsi14 ?? -1 }[st.sortBy];
+  document.getElementById('sortText').textContent = '· sorted by ' + { score: horizonName() + ' signal score', adx: 'ADX', rsi: 'RSI' }[st.sortBy] + ', highest first';
+  return list.slice().sort((a, b) => key(b) - key(a));
+}
+
+function verdictBadge(g) {
+  const [bg, fg] = VERDICT[g.verdict];
+  return `<span class="hm-cell-badge" style="background:${bg};color:${fg}">${esc(g.label)} <span class="mono">${g.score > 0 ? '+' : ''}${g.score}</span></span>`;
+}
+
+function renderTable(matched) {
+  const list = sorted(matched);
+  document.getElementById('noRows').hidden = list.length > 0;
+  document.getElementById('tbody').innerHTML = list.map(r => {
+    const [abg, afg] = adxColor(r);
+    const rsiColor = r.rsi14 > 70 ? '#b91c1c' : r.rsi14 >= 50 ? '#15803d' : 'inherit';
+    const ma = (v, d) => `${money(v)} <span class="hm-pct ${pctCls(d)}">${pctTxt(d)}</span>`;
+    return `<tr>
+      <td><button type="button" class="sym" data-sym="${esc(r.symbol)}">${esc(r.symbol)}<small>${esc(r.sector || '')}</small></button></td>
+      <td class="r">${money(r.close)}</td>
+      <td class="r"><span class="hm-cell-badge mono" style="background:${abg};color:${afg};min-width:48px;text-align:center">${f1(r.adx)}</span></td>
+      <td class="r"><span class="up">${f1(r.plusDi)}</span> / <span class="down">${f1(r.minusDi)}</span></td>
+      <td class="r" style="color:${rsiColor}">${f1(r.rsi14)}</td>
+      <td class="r">${ma(r.ema20, r.d20)}</td><td class="r">${ma(r.ema50, r.d50)}</td>
+      <td class="r">${ma(r.ema200, r.d200)}</td><td class="r">${ma(r.sma200, r.ddma)}</td>
+      <td>${verdictBadge(r.shortTerm)}</td><td>${verdictBadge(r.longTerm)}</td>
+    </tr>`;
+  }).join('');
+  document.querySelectorAll('#tbody .sym').forEach(b => b.onclick = () => { select(b.dataset.sym); document.getElementById('panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+
+function select(sym) {
+  st.selected = sym;
+  history.replaceState(null, '', '?symbol=' + encodeURIComponent(sym));
+  render();
+}
+
+// ── Detail panel ───────────────────────────────────────────────
+function renderPanel() {
+  const panel = document.getElementById('panel');
+  const r = rows.find(x => x.symbol === st.selected);
+  if (!r) { panel.innerHTML = '<div class="hm-empty">Select a company tile.</div>'; return; }
+  if (!r.hasData) {
+    panel.innerHTML = `<div><div style="font-size:20px;font-weight:800">${esc(r.symbol)}</div><div class="hm-muted small">${esc(r.company || '')}</div></div>
+      <div class="hm-empty">No snapshot for this company yet. It may be missing from the instrument master or have too little history.</div>`;
+    return;
+  }
+  const [sbg, sfg] = adxColor(r), diTotal = (r.plusDi + r.minusDi) || 1;
+  const sigCard = (title, sub, g) => {
+    const [vbg, vfg] = VERDICT[g.verdict];
+    const fill = Math.max(0, Math.min(100, (g.score + g.max) / (2 * g.max) * 100));
+    const meterColor = g.score >= 3 ? '#15803d' : g.score <= -3 ? '#b91c1c' : '#64748b';
+    return `<div class="hm-sig">
+      <div class="hm-sig-head">
+        <div><div style="font-size:14px;font-weight:800">${title}</div><div class="hm-muted small">${sub}</div></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span class="hm-verdict" style="background:${vbg};color:${vfg}">${esc(g.label)}</span>
+          <span class="mono small">score ${g.score > 0 ? '+' : ''}${g.score} / ${g.max}</span>
+        </div>
+      </div>
+      <div class="hm-meter" aria-hidden="true"><div style="height:100%;width:${fill}%;background:${meterColor}"></div></div>
+      <div>${g.reasons.map(x => {
+        const [ic, c] = x.points > 0 ? ['▲', '#15803d'] : x.points < 0 ? ['▼', '#b91c1c'] : ['•', '#64748b'];
+        return `<div class="hm-reason"><span class="ic" style="color:${c}">${ic}</span><span class="tx">${esc(x.text)}</span><span class="mono" style="font-weight:600;color:${c}">${x.points > 0 ? '+' : x.points < 0 ? '−' : ''}${Math.abs(x.points)}</span></div>`;
+      }).join('')}</div>
+      ${g.note ? `<div class="hm-note">${esc(g.note)}</div>` : ''}
+      <div class="hm-plan">${g.plan.map(p => `<div><b>${esc(p.label)}</b><span>${esc(p.value)}</span></div>`).join('')}</div>
+    </div>`;
+  };
+  const ind = (k, v, color) => `<div><span>${k}</span><span style="color:${color || 'inherit'}">${v}</span></div>`;
+  const emaRow = (label, v, d, extra) => `<div class="hm-ema"><b>${label}</b><span style="display:flex;gap:12px;align-items:baseline"><span class="mono">₹${money(v)}</span><span class="hm-pct mono ${pctCls(d)}">close ${pctTxt(d)}</span>${extra || ''}</span></div>`;
+  const stackTxt = { BULLISH: 'Bullish 20 > 50 > 200', BEARISH: 'Bearish 20 < 50 < 200', MIXED: 'Mixed' }[r.stack] || '—';
+
+  panel.innerHTML = `
+    <div class="hm-panel-head">
+      <div><div style="font-size:20px;font-weight:800">${esc(r.symbol)}</div><div class="hm-muted small">${esc(r.company || '')}${r.sector ? ' · ' + esc(r.sector) : ''} · NSE · EQ</div></div>
+      <div style="text-align:right"><div class="mono" style="font-size:18px;font-weight:600">₹${money(r.close)}</div><div class="hm-muted small">close · ${HM.date(r.tradeDate)}</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span class="hm-big">${f1(r.adx)}</span>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span class="hm-verdict" style="background:${sbg};color:${sfg}">${strengthOf(r.adx)}</span>
+        <span class="small" style="font-weight:700;color:${r.bullDi ? '#15803d' : '#b91c1c'}">${r.bullDi ? '▲ Bullish direction' : '▼ Bearish direction'}</span>
+      </div>
+    </div>
+    <div>
+      <div class="small" style="display:flex;justify-content:space-between;margin-bottom:6px"><span>+DI <b class="mono up">${f1(r.plusDi)}</b></span><span>−DI <b class="mono down">${f1(r.minusDi)}</b></span></div>
+      <div class="hm-di" aria-hidden="true"><div style="width:${(r.plusDi / diTotal * 100).toFixed(1)}%;background:#15803d"></div><div style="width:${(r.minusDi / diTotal * 100).toFixed(1)}%;background:#b91c1c"></div></div>
+    </div>
+    ${sigCard('Short term', 'Swing · 2–6 weeks', r.shortTerm)}
+    ${sigCard('Long term', 'Positional · 6–12 months+', r.longTerm)}
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <b class="small">Indicators (daily)</b>
+      <div class="hm-inds">
+        ${ind('RSI 14', f1(r.rsi14), r.rsi14 > 70 ? '#b91c1c' : r.rsi14 >= 50 ? '#15803d' : null)}
+        ${ind('MACD', r.macdAboveSignal == null ? '—' : r.macdAboveSignal ? 'Above signal' : 'Below signal', r.macdAboveSignal ? '#15803d' : '#b91c1c')}
+        ${ind('Supertrend', r.supertrendBuy == null ? '—' : r.supertrendBuy ? 'Buy' : 'Sell', r.supertrendBuy ? '#15803d' : '#b91c1c')}
+        ${ind('ATR 14', r.atr14 == null ? '—' : '₹' + money(r.atr14) + ' · ' + (r.atr14 / r.close * 100).toFixed(1) + '%')}
+        ${ind('Volume', r.volumeRatio == null ? '—' : f1(r.volumeRatio) + '× avg')}
+        ${ind('52-wk high', r.high52w == null ? '—' : '−' + f1(r.offHighPct) + '%')}
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <b class="small">Moving averages (daily)</b>
+      ${emaRow('EMA 20', r.ema20, r.d20)}${emaRow('EMA 50', r.ema50, r.d50)}${emaRow('EMA 200', r.ema200, r.d200)}
+      ${emaRow('200 DMA', r.sma200, r.ddma, r.sma200Rising == null ? '' : `<span class="small" style="color:${r.sma200Rising ? '#15803d' : '#b91c1c'}">${r.sma200Rising ? 'rising' : 'falling'}</span>`)}
+      <span class="hm-stack st-${r.stack || 'MIXED'}">${stackTxt}</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <b class="small">ADX · last 30 sessions</b>
+      <svg class="hm-spark" id="spark" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="ADX over the last 30 sessions"></svg>
+      <span class="hm-muted xsmall">Dashed line = your ADX threshold (${st.threshold})</span>
+    </div>
+    <div class="hm-row">
+      <a class="hm-btn primary" style="flex:1 1 auto" href="/live/adx?symbol=${encodeURIComponent(r.symbol + '-EQ')}&range=180">Open chart</a>
+      <button type="button" class="hm-btn" style="flex:1 1 auto" id="wlBtn">Add to watchlist</button>
+    </div>`;
+  document.getElementById('wlBtn').onclick = () => addToWatchlist(r.symbol + '-EQ');
+  drawSpark(r.symbol);
+}
+
+async function drawSpark(sym) {
+  const svg = document.getElementById('spark');
+  if (!svg) return;
+  const y = v => (86 - Math.min(60, Math.max(0, v)) / 60 * 82).toFixed(1);
+  const paint = pts => {
+    if (st.selected !== sym || !document.getElementById('spark')) return;
+    const th = `<line x1="0" x2="300" y1="${y(st.threshold)}" y2="${y(st.threshold)}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4"/>`;
+    if (!pts || pts.length < 2) { svg.innerHTML = th + '<text x="150" y="50" text-anchor="middle" font-size="12" fill="#64748b">No ADX history</text>'; return; }
+    const step = 300 / (pts.length - 1);
+    svg.innerHTML = th + `<polyline points="${pts.map((v, i) => (i * step).toFixed(1) + ',' + y(v)).join(' ')}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  };
+  if (sparkCache[sym]) return paint(sparkCache[sym]);
+  try {
+    const from = new Date(Date.now() - 60 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const res = await fetch(`/api/stocks/indicators/adx-series?symbol=${encodeURIComponent(sym + '-EQ')}&from=${from}`);
+    const d = res.ok ? await res.json() : null;
+    sparkCache[sym] = d ? d.series.slice(-30).map(p => +p.adx) : [];
+  } catch (e) { sparkCache[sym] = []; }
+  paint(sparkCache[sym]);
+}
+
+function addToWatchlist(symbol) {
+  const KEY = 'angleapp-watchlist-v1';
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+  const btn = document.getElementById('wlBtn');
+  if (list.some(w => w.symbol === symbol)) { btn.textContent = 'Already in watchlist'; return; }
+  list.push({ symbol, interval: 'ONE_DAY', days: 300 });
+  localStorage.setItem(KEY, JSON.stringify(list));
+  btn.textContent = 'Added to watchlist';
+}
+
+// ── CSV export of matching rows ────────────────────────────────
+function exportCsv() {
+  const list = sorted(rows.filter(matches));
+  const head = ['Symbol', 'Company', 'Sector', 'Date', 'Close', 'ADX', '+DI', '-DI', 'RSI', 'EMA20', 'EMA50', 'EMA200', '200DMA',
+                'Stack', 'ST signal', 'ST score', 'LT signal', 'LT score'];
+  const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [head.join(',')].concat(list.map(r => [r.symbol, r.company, r.sector, r.tradeDate, r.close, r.adx, r.plusDi, r.minusDi, r.rsi14,
+    r.ema20, r.ema50, r.ema200, r.sma200, r.stack, r.shortTerm.label, r.shortTerm.score, r.longTerm.label, r.longTerm.score].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = `${CODE}-heatmap-${detail.asOf || 'latest'}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+load();
+</script>
+</body>
+</html>

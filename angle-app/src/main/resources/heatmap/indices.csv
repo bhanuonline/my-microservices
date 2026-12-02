@@ -1,0 +1,7 @@
+# Indices seeded on first startup (an index already in the DB is never overwritten).
+# Update members any time with POST /api/heatmap/indices/{code}/constituents using NSE's CSV
+# (e.g. ind_nifty50list.csv from niftyindices.com). Add a line here + a file to seed more.
+code,name,order,file
+NIFTY50,Nifty 50,10,constituents/NIFTY50.csv
+NIFTYBANK,Nifty Bank,20,constituents/NIFTYBANK.csv
+NIFTYIT,Nifty IT,30,constituents/NIFTYIT.csv

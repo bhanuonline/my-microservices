@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Index Heatmap — AngleApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <div th:replace="~{fragments/theme-head :: themeHead}"></div>
+  <link rel="stylesheet" th:href="@{/css/app-shell.css}">
+  <link rel="stylesheet" th:href="@{/css/heatmap.css}">
+</head>
+<body>
+<div class="app-shell">
+<div th:replace="~{fragments/app-sidebar :: sidebar(active='heatmap')}"></div>
+<main class="app-main">
+<div class="hm-page">
+
+  <header class="hm-header">
+    <div class="hm-titles">
+      <div class="hm-eyebrow">AngleApp · Markets</div>
+      <h1>Index Heatmap</h1>
+      <p>Daily timeframe · ADX(14), +DI / −DI, EMA 20 · 50 · 200 and the 200-day moving average (200 DMA) for every index constituent</p>
+    </div>
+    <div class="hm-actions">
+      <span class="hm-pill" id="asOf">As of —</span>
+      <span class="hm-pill hm-pill-tf">1D</span>
+      <button type="button" class="hm-btn primary" id="refreshBtn" onclick="refresh()">Refresh</button>
+    </div>
+  </header>
+
+  <div class="hm-banner" id="runBanner" hidden></div>
+  <div class="hm-error" id="errorBox" hidden></div>
+
+  <section class="hm-stats" id="stats" aria-label="Market breadth"></section>
+
+  <div class="hm-toolbar">
+    <h2>Indices <span class="hm-muted">· click an index to open its companies</span></h2>
+    <div class="hm-toolbar-right">
+      <div class="hm-seg" role="group" aria-label="Sort indices" id="sortSeg"></div>
+      <div class="hm-legend">
+        <span><i style="background:#15803d"></i>Bullish trend</span>
+        <span><i style="background:#b91c1c"></i>Bearish trend</span>
+        <span><i style="background:#cbd5e1"></i>Ranging (ADX &lt; 20)</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="hm-index-grid" id="indexGrid" aria-label="Indices">
+    <div class="hm-empty">Loading…</div>
+  </section>
+
+  <p class="hm-foot">Tile colour = net trend breadth (bullish-trending minus bearish-trending companies). “Trending” means ADX(14) ≥ 20; direction comes from +DI vs −DI. 200 DMA = simple average of the last 200 daily closes.</p>
+</div>
+</main>
+</div>
+
+<script th:src="@{/js/heatmap-common.js}"></script>
+<script th:inline="none">
+let data = null, sort = 'breadth', pollTimer = null;
+
+async function load() {
+  try {
+    const res = await fetch('/api/heatmap/indices');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+    HM.showError(null);
+    render();
+    watchRun(data.run);
+  } catch (e) {
+    HM.showError('Could not load the heatmap: ' + e.message);
+  }
+}
+
+function render() {
+  document.getElementById('asOf').textContent = data.asOf ? 'As of close · ' + HM.date(data.asOf) : 'No snapshot yet';
+  const s = data.stats, base = Math.max(1, s.withData);
+  const stat = (label, value, of, pct) => `
+    <div class="hm-card hm-stat">
+      <div class="hm-stat-label">${label}</div>
+      <div class="hm-stat-value"><span class="mono">${value}</span><span class="hm-muted">${of}</span></div>
+      <div class="hm-bar"><div style="width:${pct}%"></div></div>
+    </div>`;
+  const p = n => Math.round(n * 100 / base);
+  document.getElementById('stats').innerHTML =
+    stat('Unique stocks tracked', s.uniqueStocks, `across ${data.indices.length} indices`, s.uniqueStocks ? Math.round(s.withData * 100 / s.uniqueStocks) : 0) +
+    stat('Trending · ADX ≥ 20', s.trending, `${p(s.trending)}% of stocks`, p(s.trending)) +
+    stat('Close above EMA 200', s.aboveEma200, `${p(s.aboveEma200)}% of stocks`, p(s.aboveEma200)) +
+    stat('Close above 200 DMA', s.aboveDma, `${p(s.aboveDma)}% of stocks`, p(s.aboveDma)) +
+    stat('Bullish EMA stack · 20 > 50 > 200', s.bullishStack, `${p(s.bullishStack)}% of stocks`, p(s.bullishStack));
+
+  HM.segmented('sortSeg', [['breadth', 'Trend breadth'], ['adx', 'Avg ADX'], ['default', 'Index order']], sort, v => { sort = v; render(); });
+
+  let list = data.indices.map(ix => ({ ...ix, net: ix.withData ? (ix.bull - ix.bear) / ix.withData : 0 }));
+  if (sort === 'breadth') list.sort((a, b) => b.net - a.net);
+  if (sort === 'adx') list.sort((a, b) => (b.avgAdx ?? -1) - (a.avgAdx ?? -1));
+
+  const grid = document.getElementById('indexGrid');
+  if (!list.length) { grid.innerHTML = '<div class="hm-empty">No indices configured yet.</div>'; return; }
+  grid.innerHTML = list.map(ix => {
+    const t = tone(ix.net);
+    const w = n => ix.withData ? (n * 100 / ix.withData).toFixed(1) : 0;
+    const noData = ix.withData === 0;
+    return `
+    <a class="hm-index ${t.cls}" href="/heatmap/${encodeURIComponent(ix.code)}">
+      <div class="hm-index-head">
+        <div><div class="hm-index-name">${HM.esc(ix.name)}</div>
+             <div class="hm-muted small">${ix.count} companies${ix.withData < ix.count ? ` · ${ix.withData} with data` : ''}</div></div>
+        <span class="hm-badge ${t.badgeCls}">${noData ? 'No data' : t.badge}</span>
+      </div>
+      <div class="hm-index-adx"><span class="mono">${ix.avgAdx ?? '—'}</span><span class="hm-muted small">avg ADX</span></div>
+      <div>
+        <div class="hm-split" aria-hidden="true">
+          <div style="width:${w(ix.bull)}%;background:#15803d"></div>
+          <div style="width:${w(ix.ranging)}%;background:#cbd5e1"></div>
+          <div style="width:${w(ix.bear)}%;background:#b91c1c"></div>
+        </div>
+        <div class="hm-split-labels"><span><b class="up">▲ ${ix.bull}</b> bull</span><span>${ix.ranging} ranging</span><span><b class="down">▼ ${ix.bear}</b> bear</span></div>
+      </div>
+      <div class="hm-index-mas">
+        ${ma('&gt; EMA 20', ix.pctAboveEma20)}${ma('&gt; EMA 50', ix.pctAboveEma50)}${ma('&gt; EMA 200', ix.pctAboveEma200)}${ma('&gt; 200 DMA', ix.pctAboveDma)}
+      </div>
+      <div class="hm-index-sigs">
+        <div><span>Short-term signals</span><span><b class="up">${ix.stBuy} buy</b> · <b class="down">${ix.stSell} sell</b></span></div>
+        <div><span>Long-term signals</span><span><b class="up">${ix.ltBuy} buy</b> · <b class="down">${ix.ltSell} sell</b></span></div>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+const ma = (label, v) => `<div><span class="hm-muted xsmall">${label}</span><span class="mono">${v}%</span></div>`;
+
+function tone(net) {
+  if (net >= 0.3)  return { cls: 'tone-bull2', badge: 'Strong bull', badgeCls: 'b-bull2' };
+  if (net >= 0.1)  return { cls: 'tone-bull1', badge: 'Bullish',     badgeCls: 'b-bull1' };
+  if (net <= -0.3) return { cls: 'tone-bear2', badge: 'Strong bear', badgeCls: 'b-bear2' };
+  if (net <= -0.1) return { cls: 'tone-bear1', badge: 'Bearish',     badgeCls: 'b-bear1' };
+  return { cls: '', badge: 'Mixed', badgeCls: 'b-mixed' };
+}
+
+async function refresh() {
+  const res = await fetch('/api/heatmap/refresh', { method: 'POST' });
+  const run = await res.json().catch(() => null);
+  if (run) watchRun(run);
+}
+
+function watchRun(run) {
+  const banner = document.getElementById('runBanner'), btn = document.getElementById('refreshBtn');
+  clearTimeout(pollTimer);
+  if (run && run.running) {
+    banner.hidden = false;
+    banner.textContent = `Updating snapshot… ${run.done} of ${run.total} stocks done${run.failed ? ` · ${run.failed} failed` : ''}`;
+    btn.disabled = true;
+    pollTimer = setTimeout(async () => {
+      const r = await fetch('/api/heatmap/status').then(x => x.json()).catch(() => null);
+      if (r && !r.running) load(); else watchRun(r);
+    }, 3000);
+  } else {
+    btn.disabled = false;
+    if (run && run.failed) {
+      banner.hidden = false;
+      banner.textContent = `Last update: ${run.failed} stock(s) had no data — ${run.failedSymbols.slice(0, 8).join(', ')}${run.failed > 8 ? '…' : ''}`;
+    } else banner.hidden = true;
+  }
+}
+
+load();
+</script>
+</body>
+</html>

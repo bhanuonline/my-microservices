@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Daily ADX — AngleApp</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <div th:replace="~{fragments/theme-head :: themeHead}"></div>
+  <link rel="stylesheet" th:href="@{/css/app-shell.css}">
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    .page       { max-width: 1100px; margin: 0 auto; padding: 20px 20px 40px; }
+
+    /* Toolbar */
+    .toolbar    { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
+    .page-title { font-size: 20px; font-weight: 700; flex-basis: 100%; margin-bottom: 4px; }
+    .field label{ display: block; font-size: 11px; font-weight: 600; color: var(--faint); margin-bottom: 4px; }
+    .field input, .field select {
+                  padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+                  background: var(--surface); color: var(--ink); font: 600 13px 'Inter', sans-serif;
+                  height: 36px; box-sizing: border-box; }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--lm-primary,#2563EB); }
+    #symbolInput { width: 200px; }
+    .btn        { padding: 7px 16px; border-radius: 8px; border: 1px solid var(--border);
+                  background: var(--surface); color: var(--ink); cursor: pointer;
+                  font: 600 12px 'Inter', sans-serif; height: 36px;
+                  display: inline-flex; align-items: center; gap: 6px; }
+    .btn.primary{ background: var(--lm-primary,#2563EB); color:#fff; border-color:transparent; }
+    .btn.primary:hover { opacity:.9; }
+    .spinner    { display: inline-block; width: 14px; height: 14px;
+                  border: 2px solid var(--border); border-top-color: var(--lm-primary,#2563EB);
+                  border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Cards */
+    .card       { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+                  padding: 16px; margin-bottom: 16px; }
+    .card h3    { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--faint);
+                  text-transform: uppercase; letter-spacing: .05em; }
+    .tiles      { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .tile       { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .tile .lbl  { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+    .tile .val  { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--ink); }
+    .tile .sub  { font-size: 12px; color: var(--faint); margin-top: 2px; }
+
+    /* Badges */
+    .badge      { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .s-RANGING     { background: #f1f5f9; color: #475569; }
+    .s-DEVELOPING  { background: #fef3c7; color: #92400e; }
+    .s-TRENDING    { background: #dbeafe; color: #1e40af; }
+    .s-VERY_STRONG { background: #ede9fe; color: #5b21b6; }
+    .d-BULLISH  { background: #d1fae5; color: #065f46; }
+    .d-BEARISH  { background: #fee2e2; color: #991b1b; }
+    .d-NEUTRAL  { background: #f1f5f9; color: #475569; }
+    .live-tag   { background: #fee2e2; color: #dc2626; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; font-weight: 700; }
+
+    /* Chart */
+    #adxChart   { height: 320px; }
+    .legend     { display: flex; gap: 16px; font-size: 12px; color: var(--faint); margin-top: 8px; flex-wrap: wrap; }
+    .legend i   { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+
+    /* Table */
+    .tbl-wrap   { max-height: 480px; overflow: auto; }
+    table       { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th          { text-align: left; padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+                  letter-spacing: .06em; color: var(--faint); border-bottom: 2px solid var(--border);
+                  background: var(--surface); position: sticky; top: 0; }
+    td          { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    td.num      { font-family: 'IBM Plex Mono', monospace; text-align: right; }
+    th.num      { text-align: right; }
+    .up         { color: #16a34a; }
+    .down       { color: #dc2626; }
+    .cross      { font-size: 10px; font-weight: 700; color: var(--lm-primary,#2563EB); margin-left: 6px; }
+
+    .empty      { text-align: center; padding: 70px 20px; color: var(--faint); }
+    .error      { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px;
+                  font-size: 13px; margin-bottom: 16px; display: none; }
+    .meta       { font-size: 11px; color: var(--faint); margin-left: auto; align-self: center; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+<div th:replace="~{fragments/app-sidebar :: sidebar(active='adx')}"></div>
+<main class="app-main">
+<div class="page">
+
+  <div class="toolbar">
+    <div class="page-title">Daily ADX</div>
+    <div class="field">
+      <label>Symbol</label>
+      <input id="symbolInput" list="symbolSuggestions" placeholder="e.g. HDFCBANK-EQ" autocomplete="off">
+      <datalist id="symbolSuggestions"></datalist>
+    </div>
+    <div class="field">
+      <label>Range</label>
+      <select id="rangeSelect">
+        <option value="30">1 month</option>
+        <option value="90" selected>3 months</option>
+        <option value="180">6 months</option>
+        <option value="365">1 year</option>
+        <option value="730">2 years</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Period</label>
+      <input id="periodInput" type="number" min="2" max="50" value="14" style="width:70px">
+    </div>
+    <button class="btn primary" onclick="loadAdx()">Show ADX</button>
+    <span id="loading" style="display:none"><span class="spinner"></span></span>
+    <span class="meta" id="meta"></span>
+  </div>
+
+  <div class="error" id="errorBox"></div>
+
+  <div id="emptyState" class="empty">
+    <p><b>Enter a stock symbol to see its day-by-day ADX.</b></p>
+    <p style="font-size:12px">ADX &lt; 20 ranging · 20–25 developing · 25–40 trending · &gt; 40 very strong.
+       +DI above −DI means bullish, −DI above +DI means bearish.</p>
+  </div>
+
+  <div id="result" style="display:none">
+    <div class="tiles">
+      <div class="tile"><div class="lbl">ADX</div><div class="val" id="tAdx">—</div><div class="sub" id="tAdxChg"></div></div>
+      <div class="tile"><div class="lbl">Strength</div><div class="val" style="font-size:15px;margin-top:9px" id="tStrength"></div></div>
+      <div class="tile"><div class="lbl">Direction</div><div class="val" style="font-size:15px;margin-top:9px" id="tDirection"></div></div>
+      <div class="tile"><div class="lbl">+DI / −DI</div><div class="val" style="font-size:18px" id="tDi">—</div></div>
+      <div class="tile"><div class="lbl">Close</div><div class="val" style="font-size:18px" id="tClose">—</div><div class="sub" id="tDate"></div></div>
+    </div>
+
+    <div class="card">
+      <h3 id="chartTitle">ADX trend</h3>
+      <div id="adxChart"></div>
+      <div class="legend">
+        <span><i style="background:#2563EB"></i>ADX</span>
+        <span><i style="background:#16a34a"></i>+DI</span>
+        <span><i style="background:#dc2626"></i>−DI</span>
+        <span><i style="background:#94a3b8"></i>20 / 25 levels</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Day by day</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Date</th><th class="num">Close</th><th class="num">ADX</th><th class="num">Δ ADX</th>
+            <th class="num">+DI</th><th class="num">−DI</th><th>Strength</th><th>Direction</th>
+          </tr></thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+</main>
+</div>
+
+<script>
+let chart = null, series = {};
+
+// ── Symbol autocomplete (same lookup as Analysis page) ─────────
+document.getElementById('symbolInput').addEventListener('input', async function () {
+  const q = this.value.trim();
+  if (q.length < 2) return;
+  try {
+    const res = await fetch(`/api/instruments/admin/lookup?q=${encodeURIComponent(q)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const dl = document.getElementById('symbolSuggestions');
+    dl.innerHTML = '';
+    (data.items || data || []).slice(0, 8).forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.symbol || item;
+      dl.appendChild(opt);
+    });
+  } catch (e) {}
+});
+document.getElementById('symbolInput').addEventListener('keydown', e => { if (e.key === 'Enter') loadAdx(); });
+
+// ── Load ───────────────────────────────────────────────────────
+async function loadAdx() {
+  const symbol = document.getElementById('symbolInput').value.trim();
+  const days   = +document.getElementById('rangeSelect').value;
+  const period = document.getElementById('periodInput').value;
+  if (!symbol) return showError('Enter a symbol first');
+
+  const to   = new Date();
+  const from = new Date(to.getTime() - days * 86400000);
+  const iso  = d => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+  const params = new URLSearchParams({ symbol, from: iso(from), to: iso(to), period });
+  history.replaceState(null, '', `?symbol=${encodeURIComponent(symbol)}&range=${days}&period=${period}`);
+
+  setLoading(true); showError(null);
+  try {
+    const res = await fetch(`/api/stocks/indicators/adx-series?${params}`);
+    if (res.status === 404) return showError(`Symbol "${symbol}" not found`);
+    const data = await res.json();
+    if (!res.ok) return showError(data.error || `Request failed (${res.status})`);
+    if (!data.series || !data.series.length) return showError('No ADX data for this range');
+    render(data);
+  } catch (e) {
+    showError('Could not load ADX: ' + e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ── Render ─────────────────────────────────────────────────────
+function render(d) {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('meta').textContent =
+    `${d.series.length} days · source: ${d.source === 'DB' ? 'saved (DB)' : 'computed'}`;
+  document.getElementById('chartTitle').textContent = `${d.symbol} — ADX(${d.period}) daily`;
+
+  const s = d.series, L = d.latest, prev = s.length > 1 ? s[s.length - 2] : null;
+  document.getElementById('tAdx').textContent = fmt(L.adx);
+  const chg = prev && L.adx != null && prev.adx != null ? L.adx - prev.adx : null;
+  const chgEl = document.getElementById('tAdxChg');
+  chgEl.textContent = chg == null ? '' : `${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(2)} vs prev day`;
+  chgEl.className = 'sub ' + (chg == null ? '' : chg >= 0 ? 'up' : 'down');
+  document.getElementById('tStrength').innerHTML = badge('s', L.strength);
+  document.getElementById('tDirection').innerHTML = badge('d', L.direction);
+  document.getElementById('tDi').textContent = `${fmt(L.plusDi)} / ${fmt(L.minusDi)}`;
+  document.getElementById('tClose').textContent = fmt(L.close);
+  document.getElementById('tDate').innerHTML = L.date + (L.live ? '<span class="live-tag">LIVE</span>' : '');
+
+  renderChart(s);
+  renderTable(s);
+}
+
+function renderChart(s) {
+  const el = document.getElementById('adxChart');
+  if (!chart) {
+    const css = getComputedStyle(document.body);
+    chart = LightweightCharts.createChart(el, {
+      height: 320,
+      layout: { background: { color: 'transparent' }, textColor: css.getPropertyValue('--faint').trim() || '#64748b' },
+      grid: { vertLines: { color: 'rgba(148,163,184,.12)' }, horzLines: { color: 'rgba(148,163,184,.12)' } },
+      rightPriceScale: { borderVisible: false },
+      timeScale: { borderVisible: false },
+      crosshair: { mode: 0 },
+    });
+    series.adx   = chart.addLineSeries({ color: '#2563EB', lineWidth: 2, title: 'ADX' });
+    series.plus  = chart.addLineSeries({ color: '#16a34a', lineWidth: 1, title: '+DI', priceLineVisible: false });
+    series.minus = chart.addLineSeries({ color: '#dc2626', lineWidth: 1, title: '−DI', priceLineVisible: false });
+    series.adx.createPriceLine({ price: 20, color: '#94a3b8', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '20' });
+    series.adx.createPriceLine({ price: 25, color: '#94a3b8', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '25' });
+    new ResizeObserver(() => chart.applyOptions({ width: el.clientWidth })).observe(el);
+  }
+  const line = key => s.filter(p => p[key] != null).map(p => ({ time: p.date, value: +p[key] }));
+  series.adx.setData(line('adx'));
+  series.plus.setData(line('plusDi'));
+  series.minus.setData(line('minusDi'));
+  chart.timeScale().fitContent();
+}
+
+function renderTable(s) {
+  const rows = [];
+  for (let i = s.length - 1; i >= 0; i--) {
+    const p = s[i], prev = s[i - 1];
+    const dAdx = prev && p.adx != null && prev.adx != null ? p.adx - prev.adx : null;
+    // Mark the day ADX crossed 25 upward, and the day the DI lines crossed
+    let marks = '';
+    if (prev && prev.adx < 25 && p.adx >= 25) marks += '<span class="cross">ADX↑25</span>';
+    if (prev && prev.direction && p.direction && prev.direction !== p.direction && p.direction !== 'NEUTRAL')
+      marks += `<span class="cross">DI cross</span>`;
+    rows.push(`<tr>
+      <td>${p.date}${p.live ? '<span class="live-tag">LIVE</span>' : ''}${marks}</td>
+      <td class="num">${fmt(p.close)}</td>
+      <td class="num"><b>${fmt(p.adx)}</b></td>
+      <td class="num ${dAdx == null ? '' : dAdx >= 0 ? 'up' : 'down'}">${dAdx == null ? '—' : (dAdx >= 0 ? '+' : '') + dAdx.toFixed(2)}</td>
+      <td class="num">${fmt(p.plusDi)}</td>
+      <td class="num">${fmt(p.minusDi)}</td>
+      <td>${badge('s', p.strength)}</td>
+      <td>${badge('d', p.direction)}</td>
+    </tr>`);
+  }
+  document.getElementById('tblBody').innerHTML = rows.join('');
+}
+
+// ── Helpers ────────────────────────────────────────────────────
+const LABELS = { RANGING: 'Ranging', DEVELOPING: 'Developing', TRENDING: 'Trending', VERY_STRONG: 'Very strong',
+                 BULLISH: 'Bullish', BEARISH: 'Bearish', NEUTRAL: 'Neutral' };
+function badge(prefix, v) { return v ? `<span class="badge ${prefix}-${v}">${LABELS[v] || v}</span>` : '—'; }
+function fmt(v) { return v == null ? '—' : Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function setLoading(on) { document.getElementById('loading').style.display = on ? 'inline-flex' : 'none'; }
+function showError(msg) {
+  const b = document.getElementById('errorBox');
+  b.textContent = msg || ''; b.style.display = msg ? 'block' : 'none';
+}
+
+// ── Deep-link: /live/adx?symbol=HDFCBANK-EQ&range=180&period=14 ─
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (q.get('range'))  document.getElementById('rangeSelect').value = q.get('range');
+  if (q.get('period')) document.getElementById('periodInput').value = q.get('period');
+  if (q.get('symbol')) { document.getElementById('symbolInput').value = q.get('symbol'); loadAdx(); }
+})();
+</script>
+</body>
+</html>

@@ -81,9 +81,14 @@ fi
 hdr "2. MySQL :3306"
 
 mysql_tcp_ok() {
-  # Try a TCP ping without a unix socket
-  mysql -u root -ppass1234 --protocol=TCP -P 3306 -e "SELECT 1;" \
-    --connect-timeout=3 -s --skip-column-names 2>/dev/null | grep -q "1"
+  if command -v mysql &>/dev/null; then
+    # Real login check, using the same credentials the app will use
+    MYSQL_PWD="${DB_PASSWORD:-}" mysql -u "${DB_USER:-root}" -h 127.0.0.1 --protocol=TCP -P 3306 \
+      -e "SELECT 1;" --connect-timeout=3 -s --skip-column-names 2>/dev/null | grep -q "1"
+  else
+    # No mysql client installed: just check that port 3306 accepts connections
+    nc -z -G 3 127.0.0.1 3306 &>/dev/null
+  fi
 }
 
 if mysql_tcp_ok; then
