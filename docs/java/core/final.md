@@ -559,11 +559,81 @@ SOLID is a set of 5 object-oriented design principles for writing clean, maintai
 
 ## How Is Memory Managed in Java?
 
-*(open question — to be answered)*
+**Interview answer:** Java manages memory automatically. Objects are created on the **heap** with `new`.
+Local variables and references live on each thread's **stack** and are freed when the method returns.
+The **Garbage Collector** starts from GC roots (stack variables, static fields, active threads), marks every
+object it can reach, and frees the rest. The heap is split into **Young** (Eden + Survivors, fast minor GC) and
+**Old** generation (major GC), because most objects die young. The default collector is **G1**; **ZGC** is used for
+very low pauses. We can still leak memory if we keep references we don't need (static maps, listeners, ThreadLocal).
+
+Full details: [java-memory-structure.md](java-memory-structure.md)
 
 ## Singleton Pattern — Thread-Safe Implementation
 
-*(open question — to be answered, with a thread-safe example)*
+Goal: only **one instance** per JVM (per class loader), with a global access point.
+
+**1. Eager initialization**: simple and thread-safe (the class loader guarantees it).
+```java
+public class Config {
+    private static final Config INSTANCE = new Config();
+    private Config() {}
+    public static Config getInstance() { return INSTANCE; }
+}
+```
+Downside: created even if nobody uses it.
+
+**2. Double-checked locking**: lazy and fast.
+```java
+public class Config {
+    private static volatile Config instance;          // volatile is REQUIRED
+    private Config() {}
+    public static Config getInstance() {
+        if (instance == null) {                       // 1st check: no lock
+            synchronized (Config.class) {
+                if (instance == null) {               // 2nd check: with lock
+                    instance = new Config();
+                }
+            }
+        }
+        return instance;
+    }
+}
+```
+**Why `volatile`?** `new Config()` is 3 steps: allocate memory → run the constructor → assign the reference.
+The CPU can reorder this to allocate → assign → construct. Another thread could then see a non-null but
+**half-built** object. `volatile` stops that reordering.
+
+**3. Bill Pugh / holder class**: lazy, thread-safe, no locks. ⭐ Best class-based option.
+```java
+public class Config {
+    private Config() {}
+    private static class Holder {
+        private static final Config INSTANCE = new Config();
+    }
+    public static Config getInstance() { return Holder.INSTANCE; }
+}
+```
+`Holder` is loaded only when `getInstance()` is first called, and class loading is thread-safe.
+
+**4. Enum singleton**: ⭐ safest (Joshua Bloch, *Effective Java*).
+```java
+public enum Config {
+    INSTANCE;
+    public void load() { }
+}
+```
+Safe against **reflection** and **serialization** attacks for free.
+
+**How can a singleton be broken, and how do you stop it?**
+
+| Attack | Fix |
+|---|---|
+| Reflection (`setAccessible(true)` on the private constructor) | Throw an exception in the constructor if `instance != null`, or use an enum |
+| Serialization (deserialize = new object) | Add `protected Object readResolve() { return getInstance(); }`, or use an enum |
+| Cloning | Override `clone()` to throw `CloneNotSupportedException` |
+| Multiple class loaders | Each loader has its own copy. Load it with a shared parent loader |
+
+**In Spring:** beans are singletons **per ApplicationContext**, not per JVM. Spring manages them, so you don't write this code yourself.
 
 ---
 
