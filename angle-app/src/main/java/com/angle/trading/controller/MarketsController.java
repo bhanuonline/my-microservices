@@ -18,6 +18,7 @@ import java.util.Map;
  *
  *   GET  /markets                        → HTML page with card grid
  *   GET  /api/markets/quotes             → JSON list of all quotes
+ *   GET  /api/markets/overview           → JSON for the React page (quotes + impact + settings)
  *   POST /api/markets/refresh            → force re-fetch now (bypasses schedule)
  */
 @Controller
@@ -36,6 +37,18 @@ public class MarketsController {
         model.addAttribute("enabled",        props.isEnabled());
         model.addAttribute("refreshMinutes", props.getRefreshMinutes());
         return "markets/index";
+    }
+
+    /** Everything the page shows, for the React version. */
+    @GetMapping("/api/markets/overview")
+    @ResponseBody
+    public Map<String, Object> overview() {
+        return Map.of(
+                "quotes",         marketService.allQuotes(),
+                "impact",         String.valueOf(marketService.impactAnalysis()),
+                "refreshSeconds", props.getPageRefreshSeconds(),
+                "refreshMinutes", props.getRefreshMinutes(),
+                "enabled",        props.isEnabled());
     }
 
     @GetMapping("/api/markets/quotes")

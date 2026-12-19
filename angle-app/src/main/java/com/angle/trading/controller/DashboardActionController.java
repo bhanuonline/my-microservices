@@ -5,7 +5,7 @@ import com.angle.trading.cache.CandleCache;
 import com.angle.trading.cache.CandleCacheProperties;
 import com.angle.trading.config.BiasProperties;
 import com.angle.trading.config.ReportsProperties;
-import com.angle.trading.report.DailyReportService;
+import com.angle.trading.dashboard.DashboardActionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
@@ -41,8 +41,8 @@ public class DashboardActionController {
     private final CandleCacheProperties cacheProperties;
     private final BiasWarmer biasWarmer;
     private final BiasProperties biasProperties;
-    private final DailyReportService reportService;
     private final ReportsProperties reportsProperties;
+    private final DashboardActionService actions;
 
     // ---------- Bias Modules card (sub-toggles) ----------
 
@@ -52,31 +52,7 @@ public class DashboardActionController {
      */
     @PostMapping("/bias-module/{name}/toggle")
     public String biasModuleToggle(@org.springframework.web.bind.annotation.PathVariable String name, Model model) {
-        boolean newState;
-        switch (name.toLowerCase()) {
-            case "vix" -> {
-                newState = !biasProperties.getVix().isEnabled();
-                biasProperties.getVix().setEnabled(newState);
-            }
-            case "correlated" -> {
-                newState = !biasProperties.getCorrelated().isEnabled();
-                biasProperties.getCorrelated().setEnabled(newState);
-            }
-            case "breadth" -> {
-                newState = !biasProperties.getBreadth().isEnabled();
-                biasProperties.getBreadth().setEnabled(newState);
-            }
-            case "circuit" -> {
-                newState = !biasProperties.getWarmer().getCircuit().isEnabled();
-                biasProperties.getWarmer().getCircuit().setEnabled(newState);
-            }
-            default -> {
-                log.warn("Dashboard: unknown bias module '{}'", name);
-                model.addAttribute("biasSub", buildBiasSubModel());
-                return "fragments/dashboard-cards :: biasModulesCard";
-            }
-        }
-        log.info("Dashboard: bias module '{}' → {}", name, newState ? "ON" : "OFF");
+        actions.toggleBiasModule(name);
         model.addAttribute("biasSub", buildBiasSubModel());
         return "fragments/dashboard-cards :: biasModulesCard";
     }
@@ -86,8 +62,7 @@ public class DashboardActionController {
     /** Warm the cache now (non-forced — respects circuit breaker). */
     @PostMapping("/cache/warm")
     public String cacheWarm(Model model) {
-        BiasWarmer.WarmResult r = biasWarmer.warmNow(false);
-        log.info("Dashboard: cache warm triggered — {} ok / {} failed", r.succeeded(), r.failed());
+        actions.warmCache();
         model.addAttribute("cache", buildCacheModel());
         return "fragments/dashboard-cards :: cacheCard";
     }
@@ -95,9 +70,7 @@ public class DashboardActionController {
     /** Clear all cache entries. */
     @PostMapping("/cache/clear")
     public String cacheClear(Model model) {
-        long sizeBefore = candleCache.stats().size();
-        candleCache.clear();
-        log.info("Dashboard: cache cleared (dropped {} entries)", sizeBefore);
+        actions.clearCache();
         model.addAttribute("cache", buildCacheModel());
         return "fragments/dashboard-cards :: cacheCard";
     }
@@ -107,8 +80,7 @@ public class DashboardActionController {
     /** Force a warmer round bypassing the circuit breaker. */
     @PostMapping("/warmer/force")
     public String warmerForce(Model model) {
-        BiasWarmer.WarmResult r = biasWarmer.warmNow(true);
-        log.info("Dashboard: warmer FORCE-triggered — {} ok / {} failed", r.succeeded(), r.failed());
+        actions.forceWarm();
         model.addAttribute("warmer", buildWarmerModel());
         return "fragments/dashboard-cards :: warmerCard";
     }
@@ -116,8 +88,7 @@ public class DashboardActionController {
     /** Reset the circuit breaker to CLOSED. */
     @PostMapping("/warmer/reset")
     public String warmerReset(Model model) {
-        biasWarmer.resetCircuit();
-        log.info("Dashboard: warmer circuit breaker reset");
+        actions.resetCircuit();
         model.addAttribute("warmer", buildWarmerModel());
         return "fragments/dashboard-cards :: warmerCard";
     }
@@ -127,8 +98,7 @@ public class DashboardActionController {
     /** Finalize today's daily report — writes markdown to disk. */
     @PostMapping("/reports/finalize")
     public String reportsFinalize(Model model) throws IOException {
-        var path = reportService.writeForToday();
-        log.info("Dashboard: today's report finalized → {}", path);
+        actions.finalizeReport();
         model.addAttribute("reports", buildReportsModel());
         return "fragments/dashboard-cards :: reportsCard";
     }

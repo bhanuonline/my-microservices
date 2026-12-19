@@ -1,0 +1,217 @@
+server:
+  port: ${PORT:8110}
+  # Never leak internals in Spring's default /error body. Our GlobalExceptionHandler
+  # produces RFC 9457 problems; these settings cover anything that escapes it.
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    whitelabel:
+      enabled: false
+  # Behind the api-gateway / load balancer: trust X-Forwarded-* so Location headers
+  # and OpenAPI server URLs use the public host + scheme.
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+  tomcat:
+    max-swallow-size: 2MB
+    connection-timeout: 10s          # slow-loris: a client must send its request line + headers within 10 s
+    keep-alive-timeout: 20s
+  max-http-request-header-size: 16KB # tokens are ~1 KB; anything far larger is abuse
+
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 200ms            # a rate-limit check must never hold a request for long
+      connect-timeout: 500ms
+  application:
+    name: partner-api
+
+  # Unknown URLs raise NoResourceFoundException → handled as a 404 problem.
+  mvc:
+    problemdetails:
+      enabled: false        # our own @RestControllerAdvice does it (richer body)
+    async:
+      request-timeout: 120s # streaming exports (StreamingResponseBody) run asynchronously
+
+  # Uploads: the container rejects oversize requests early (→ 413 problem); the app re-checks.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 256KB   # larger parts spool to disk, not heap
+  web:
+    resources:
+      add-mappings: false   # no static content: an API should never serve files from classpath
+
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+      write-date-timestamps-as-nanoseconds: false
+    deserialization:
+      # Reject unknown fields → client typos fail loudly and mass-assignment
+      # (sending "id", "version", "deleted" ...) is impossible.
+      fail-on-unknown-properties: true
+      fail-on-null-for-primitives: true
+      accept-float-as-int: false
+      read-unknown-enum-values-as-null: false
+    mapper:
+      accept-case-insensitive-enums: false
+
+  datasource:
+    url: jdbc:h2:mem:partnerdb;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    open-in-view: false     # no lazy-loading from controllers/serializers
+    hibernate:
+      ddl-auto: validate    # Flyway owns the schema; entity drift fails fast at boot
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    persist-authorization: true
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+
+management:
+  health:
+    redis:
+      # Redis is optional here (everything falls back), so it must not turn health/readiness DOWN.
+      # Its state is the partner_api_redis_degraded metric (and alert) instead.
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true       # /actuator/health/liveness + /readiness
+      show-details: never
+  info:
+    git:
+      mode: simple
+  metrics:
+    tags:
+      application: ${spring.application.name}     # the label the shared RED dashboard groups by
+    distribution:
+      # SLO buckets instead of a full percentile histogram: 8 buckets per series keeps the
+      # partner × operation × status series count affordable, and the SLO thresholds are exact.
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,2500ms,5s
+  observations:
+    key-values:
+      service: partner-api
+  tracing:
+    enabled: ${TRACING_ENABLED:false}             # stack convention: docker-compose turns it on
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}   # lower in production (e.g. 0.1)
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+partner-api:
+  # Base used to build RFC 9457 `type` URIs. Points at the published error catalogue.
+  problem-base-uri: https://api.example.com/problems/
+  idempotency:
+    ttl: 24h
+    lock-timeout: 60s
+  jobs:
+    storage-dir: ${JOB_STORAGE_DIR:${java.io.tmpdir}/partner-api-jobs}
+    poller-enabled: true
+    poll-interval: PT1S         # ISO-8601: also read by @Scheduled, which rejects "1s"
+    worker-threads: 2
+    max-active-per-partner: 3
+    result-ttl: 24h
+    heartbeat-timeout: 2m
+    max-attempts: 3
+  imports:
+    max-file-size: 5MB
+    max-rows: 10000
+  webhooks:
+    poller-enabled: true
+    poll-interval: PT1S
+    delivery-threads: 4
+    # Encrypts webhook signing secrets at rest (AES-256-GCM). Dev value; inject the real key from a vault.
+    encryption-key: ${WEBHOOK_ENCRYPTION_KEY:ZGV2LW9ubHktd2ViaG9vay1rZXktY2hhbmdlLW1lISE=}
+    allow-private-targets: false
+    connect-timeout: PT2S
+    request-timeout: PT5S
+    # ~45 h of retries with exponential backoff (±20% jitter): 9 attempts in total.
+    retry-schedule: PT10S, PT1M, PT5M, PT30M, PT2H, PT6H, PT12H, PT24H
+    disable-after-failures: 50
+    max-per-partner: 10
+    secret-overlap: PT24H
+    retention: P7D
+  redis:
+    # Off: in-memory rate-limit buckets (exact for ONE instance) and no product cache.
+    # On: buckets shared by every instance + product read cache. Redis down → local fallback.
+    enabled: ${REDIS_ENABLED:false}
+    key-prefix: "partner-api:"
+    fallback-cooldown: PT10S
+    product-cache: true
+    product-cache-ttl: PT5M
+  observability:
+    # Tag request metrics/spans with the partner (client_id). Bounded by the number of partners;
+    # turn off if that ever makes the Prometheus series count a problem.
+    partner-tag: true
+  rate-limit:
+    enabled: true
+    defaults:
+      capacity: 120          # burst of 120, refilled at 120 per minute (2/s)
+      window: PT1M
+    plans:
+      "[partner-acme]":
+        capacity: 600
+        window: PT1M
+    heavy-cost: 10
+  # OWASP API4: caps applied before business logic (larger JSON body → 413, deeper/longer → 400).
+  limits:
+    max-body-size: 1MB
+    max-json-depth: 32
+    max-json-string-length: 100000
+  cursor:
+    # DEV ONLY default. Set CURSOR_SECRET (>= 32 chars) in any shared environment.
+    secret: ${CURSOR_SECRET:dev-only-cursor-secret-change-me-0123456789}
+  security:
+    jwt:
+      # infra/auth-server (Spring Authorization Server). Override per environment.
+      issuer: ${AUTH_ISSUER:http://localhost:8095}
+      jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8095/oauth2/jwks}
+      token-url: ${AUTH_TOKEN_URL:http://localhost:8095/oauth2/token}
+      audience: partner-api
+      clock-skew: 30s
+    # Operator accounts for /internal/** (HTTP Basic). Hashes only, never plaintext.
+    # The defaults below are DEV ONLY (ops / ops-password, ops-admin / ops-admin-password):
+    # inject real hashes via OPS_PASSWORD_HASH / OPS_ADMIN_PASSWORD_HASH in any shared environment.
+    basic-users:
+      - username: ops
+        password: ${OPS_PASSWORD_HASH:{bcrypt}$2a$10$mLplfkVNbFyIVecN8ZNkFuXLzW8W1Yg1Cpfu/lo4wUPY.8sB7sgXi}
+        roles: [OPS]
+      - username: ops-admin
+        password: ${OPS_ADMIN_PASSWORD_HASH:{bcrypt}$2a$10$sUJ4gZ7KLSwreOGVuEAUr.DrSaEj1DfKagj/k5jWx96oHCOcM/uB.}
+        roles: [OPS, OPS_ADMIN]
+      # Prometheus scraper (/actuator/prometheus). Dev password: prometheus-password.
+      - username: prometheus
+        password: ${PROMETHEUS_PASSWORD_HASH:{bcrypt}$2a$10$evliVPokkJuQK4blF5.Qoui/h05b9D/qcgdNm0UkhHT2rEnZRqmyi}
+        roles: [METRICS]
+
+# Logs: see logback-spring.xml (JSON with traceId/spanId/requestId; text with the `local` profile).

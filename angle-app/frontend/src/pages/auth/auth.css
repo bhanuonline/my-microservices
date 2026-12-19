@@ -1,0 +1,56 @@
+/* React ports of the inline styles in templates/auth/{two-factor,signup,access-denied}.html.
+   Each page's body rule (centred card) moves onto its root class. */
+
+/* -- two-factor -- */
+.mfa-page { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; font-size:14px; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+/* Generated from /private/tmp/claude-501/s/901222014790/scratchpad/two-factor.css: scoped under .mfa-page. Edit freely. */
+.mfa-page .mfa-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:36px 36px; width:100%; max-width:420px; box-shadow:0 10px 40px -12px rgba(0,0,0,.1); }
+.mfa-page .mfa-brand { font-weight:700; letter-spacing:-.02em; font-size:16px; display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+.mfa-page .mfa-brand .dot { width:8px; height:8px; border-radius:50%; background:var(--primary); }
+.mfa-page .mfa-sub { color:var(--muted); font-size:13px; margin:0 0 24px; }
+.mfa-page h1 { margin:12px 0 6px; font-size:20px; font-weight:700; letter-spacing:-.02em; }
+.mfa-page .mfa-you { color:var(--muted); font-size:13px; margin:0 0 20px; }
+.mfa-page .mfa-you code { font-family:'IBM Plex Mono',monospace; background:var(--hair); color:var(--ink); padding:1px 7px; border-radius:4px; font-size:12.5px; }
+.mfa-page .mfa-err { padding:10px 14px; margin-bottom:14px; border-radius:8px; background:var(--bad-2); color:var(--bad); border-left:3px solid var(--bad); font-size:13px; font-weight:500; }
+.mfa-page .mfa-code-input { width:100%; padding:14px 18px; font:600 24px 'IBM Plex Mono',monospace; text-align:center; letter-spacing:.5em; text-indent:.5em; background:var(--surface); color:var(--ink); border:1.5px solid var(--border); border-radius:10px; box-sizing:border-box; }
+.mfa-page .mfa-code-input:focus { outline:none; border-color:var(--primary); }
+.mfa-page .mfa-btn { width:100%; margin-top:14px; padding:12px 16px; font:600 14px 'Inter',sans-serif; background:var(--primary); color:#fff; border:1px solid var(--primary); border-radius:9px; cursor:pointer; }
+.mfa-page .mfa-btn:hover { background:color-mix(in srgb, var(--primary) 85%, black); }
+.mfa-page .mfa-footer { text-align:center; margin-top:18px; font-size:12.5px; color:var(--faint); }
+.mfa-page .mfa-footer a { color:var(--primary); text-decoration:none; margin:0 4px; }
+.mfa-page .mfa-footer a:hover { text-decoration:underline; }
+
+/* -- signup -- */
+.su-page { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; font-size:14px; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+/* Generated from /private/tmp/claude-501/s/901222014790/scratchpad/signup.css: scoped under .su-page. Edit freely. */
+.su-page .su-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:36px 40px; width:100%; max-width:420px; box-shadow:0 10px 40px -12px rgba(0,0,0,.1); }
+.su-page .su-logo { width:48px; height:48px; border-radius:12px; background:linear-gradient(135deg, var(--primary), var(--info)); color:#fff; font:800 20px 'Inter'; display:flex; align-items:center; justify-content:center; margin-bottom:20px; }
+.su-page .su-card h1 { margin:0 0 6px; font-size:22px; font-weight:700; letter-spacing:-.02em; }
+.su-page .su-card .sub { color:var(--muted); font-size:13.5px; margin:0 0 24px; }
+.su-page .su-flash { padding:10px 14px; border-radius:8px; margin-bottom:16px; font-size:13px; font-weight:500; background:var(--bad-2); color:var(--bad); border-left:3px solid var(--bad); }
+.su-page form { display:grid; gap:14px; }
+.su-page label { display:grid; gap:5px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+.su-page input[type=text], .su-page input[type=email], .su-page input[type=password] { padding:10px 12px; font:inherit; font-size:14px; font-weight:400; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:8px; text-transform:none; letter-spacing:0; }
+.su-page input:focus { outline:none; border-color:var(--primary); }
+.su-page .hint { font-size:11px; color:var(--faint); text-transform:none; letter-spacing:0; font-weight:400; }
+.su-page .btn-primary { padding:11px; font:600 14px 'Inter'; background:var(--primary); color:#fff; border:0; border-radius:8px; cursor:pointer; margin-top:4px; }
+.su-page .btn-primary:hover { background:color-mix(in srgb, var(--primary) 85%, black); }
+.su-page .foot { margin-top:20px; padding-top:16px; border-top:1px solid var(--hair); font-size:13px; color:var(--muted); text-align:center; }
+.su-page .foot a { color:var(--primary); font-weight:600; text-decoration:none; }
+.su-page .foot a:hover { text-decoration:underline; }
+.su-page .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+/* -- access-denied -- */
+.ad-page { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif; font-size:14px; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+/* Generated from /private/tmp/claude-501/s/901222014790/scratchpad/access-denied.css: scoped under .ad-page. Edit freely. */
+.ad-page .ad-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:40px 44px; width:100%; max-width:460px; text-align:center; box-shadow:0 10px 40px -12px rgba(0,0,0,.1); }
+.ad-page .ad-icon { width:56px; height:56px; border-radius:50%; background:var(--bad-2); color:var(--bad); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; }
+.ad-page .ad-icon svg { width:28px; height:28px; }
+.ad-page h1 { margin:0 0 8px; font-size:22px; font-weight:700; letter-spacing:-.02em; }
+.ad-page .ad-sub { color:var(--muted); font-size:14px; margin:0 0 24px; line-height:1.5; }
+.ad-page .ad-sub code { font-family:'IBM Plex Mono', monospace; background:var(--hair); color:var(--ink); padding:1px 7px; border-radius:4px; font-size:12.5px; }
+.ad-page .ad-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.ad-page .ad-btn { padding:10px 18px; font:600 13px 'Inter'; border-radius:8px; text-decoration:none; border:1px solid var(--border); background:var(--surface); color:var(--ink); }
+.ad-page .ad-btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+.ad-page .ad-btn.primary:hover { background:color-mix(in srgb, var(--primary) 85%, black); }
+.ad-page .ad-btn:hover { border-color:var(--primary); color:var(--primary); }

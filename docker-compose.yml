@@ -128,6 +128,8 @@ services:
       - '--web.enable-lifecycle'
       - '--web.enable-remote-write-receiver'
       - '--enable-feature=native-histograms'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # scrape services run on the host (partner-api)
     networks:
       - backend
 

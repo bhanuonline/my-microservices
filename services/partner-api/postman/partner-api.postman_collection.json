@@ -1,0 +1,2453 @@
+{
+  "info": {
+    "name": "Partner API (v1 + v2)",
+    "description": "Every endpoint of services/partner-api, in run order: tokens are fetched automatically (client credentials), and test scripts carry ids and ETags from one request to the next, so the whole collection runs end to end in the Collection Runner.\n\nSetup: import this collection and 'partner-api.local.postman_environment.json', select the environment, start infra/auth-server (:8095) and partner-api (:8110).\n\nNo auth-server? Paste a token into the accessToken variable: it is used as is.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Fetches an OAuth2 client-credentials token when none is cached or it is about to expire.",
+          "// A token pasted by hand into `accessToken` (with no expiry recorded) is used as is.",
+          "const token = pm.variables.get('accessToken');",
+          "const expiry = Number(pm.collectionVariables.get('accessTokenExpiry') || 0);",
+          "const manual = token && !expiry;",
+          "if (manual || (token && Date.now() < expiry - 30000)) { return; }",
+          "const basicAuth = CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(",
+          "    pm.variables.get('clientId') + ':' + pm.variables.get('clientSecret')));",
+          "pm.sendRequest({",
+          "    url: pm.variables.get('authUrl') + '/oauth2/token',",
+          "    method: 'POST',",
+          "    header: { 'Authorization': 'Basic ' + basicAuth, 'Content-Type': 'application/x-www-form-urlencoded' },",
+          "    body: { mode: 'urlencoded', urlencoded: [",
+          "        { key: 'grant_type', value: 'client_credentials' },",
+          "        { key: 'scope', value: pm.variables.get('scope') }] }",
+          "}, (err, res) => {",
+          "    if (err || res.code !== 200) {",
+          "        console.warn('Token request failed: is the auth-server running at ' + pm.variables.get('authUrl') + '?', err || res.text());",
+          "        return;",
+          "    }",
+          "    const body = res.json();",
+          "    pm.collectionVariables.set('accessToken', body.access_token);",
+          "    pm.collectionVariables.set('accessTokenExpiry', Date.now() + body.expires_in * 1000);",
+          "});"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Every response: log problem details and the rate-limit budget for quick debugging.",
+          "if ((pm.response.headers.get('Content-Type') || '').includes('problem+json')) {",
+          "    const p = pm.response.json();",
+          "    console.log(`${p.status} ${p.errorCode}: ${p.detail} (traceId ${p.traceId})`);",
+          "}",
+          "if (pm.response.headers.get('RateLimit')) {",
+          "    console.log('RateLimit: ' + pm.response.headers.get('RateLimit'));",
+          "}",
+          "pm.test('no server error', () => pm.expect(pm.response.code).to.be.below(500));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8110",
+      "type": "string"
+    },
+    {
+      "key": "authUrl",
+      "value": "http://localhost:8095",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "partner-acme",
+      "type": "string"
+    },
+    {
+      "key": "clientSecret",
+      "value": "acme-secret",
+      "type": "string"
+    },
+    {
+      "key": "globexSecret",
+      "value": "globex-secret",
+      "type": "string"
+    },
+    {
+      "key": "scope",
+      "value": "products.read products.write orders.read orders.write reports.read webhooks.manage",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessTokenExpiry",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "globexToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "opsUser",
+      "value": "ops",
+      "type": "string"
+    },
+    {
+      "key": "opsPassword",
+      "value": "ops-password",
+      "type": "string"
+    },
+    {
+      "key": "opsAdminUser",
+      "value": "ops-admin",
+      "type": "string"
+    },
+    {
+      "key": "opsAdminPassword",
+      "value": "ops-admin-password",
+      "type": "string"
+    },
+    {
+      "key": "orderProductId",
+      "value": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+      "type": "string"
+    },
+    {
+      "key": "webhookUrl",
+      "value": "https://webhook.site/REPLACE-WITH-YOUR-ID",
+      "type": "string"
+    },
+    {
+      "key": "sku",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "skuV2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productV2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productV2Etag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "v2Cursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productEtag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "importId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderRef",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderEtag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cancelOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nextCursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "windowFrom",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "windowTo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reportId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhookId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhookEtag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhookSecret",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deliveryId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Auth",
+      "description": "OAuth2 client credentials against infra/auth-server. The collection fetches tokens automatically; these requests let you see and debug the exchange.",
+      "item": [
+        {
+          "name": "Get access token (ACME, all scopes)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{authUrl}}/oauth2/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "scope",
+                  "value": "{{scope}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{clientId}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{clientSecret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Basic auth with the client id/secret; the scope is space-separated. Tokens live 5 minutes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('accessToken', b.access_token);",
+                  "pm.collectionVariables.set('accessTokenExpiry', Date.now() + b.expires_in * 1000);",
+                  "pm.test('bearer token', () => pm.expect(b.token_type).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get read-only token (GLOBEX)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{authUrl}}/oauth2/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "scope",
+                  "value": "products.read orders.read"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "partner-globex",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{globexSecret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Second partner, read-only. Used in '8. Errors' to show 403 (missing scope) and 404 (someone else's data)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('globexToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Discovery & health",
+      "description": "Public endpoints: no token needed.",
+      "item": [
+        {
+          "name": "API root (discovery)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('has links', () => pm.expect(pm.response.json()).to.have.property('links'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Liveness probe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health/liveness",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI document (public-v1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs/public-v1",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Products (v1, deprecated)",
+      "description": "Deprecated: retired 2027-06-30, use 2b. Products v2. CRUD with ETag / If-Match optimistic locking, JSON merge patch, search, sparse fieldsets. Scopes: products.read / products.write.",
+      "item": [
+        {
+          "name": "Search products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products?status=ACTIVE&sort=-price,name&page=0&size=5&fields=name,price,stockQuantity",
+            "description": "Filters: category, status (comma-separated), q (name contains), minPrice, maxPrice, currency. Sort: '-' = descending. fields = sparse fieldset."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('page metadata', () => pm.expect(pm.response.json().page).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "postman-{{$timestamp}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"name\": \"Postman Laptop\",\n  \"category\": \"ELECTRONICS\",\n  \"description\": \"Created from Postman\",\n  \"price\": { \"amount\": \"54999.00\", \"currency\": \"INR\" },\n  \"stockQuantity\": 25,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('sku', 'PM-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('productId', pm.response.json().id);",
+                  "pm.collectionVariables.set('productEtag', pm.response.headers.get('ETag'));",
+                  "pm.test('Location header', () => pm.expect(pm.response.headers.get('Location')).to.include('/v1/products/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "description": "v1 products are deprecated (see 2b. Products v2): every response carries Deprecation, Sunset and a Link to the migration guide."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('productEtag', pm.response.headers.get('ETag'));",
+                  "pm.test('deprecated: Deprecation + Sunset headers', () => {",
+                  "    pm.expect(pm.response.headers.get('Deprecation')).to.match(/^@\\d+$/);",
+                  "    pm.expect(pm.response.headers.get('Sunset')).to.include('2027');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conditional GET → 304",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "{{productEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "description": "Unchanged since the ETag → 304 with no body: saves bandwidth for pollers."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 304', () => pm.response.to.have.status(304));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace product (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{productEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Laptop (2027)\",\n  \"category\": \"ELECTRONICS\",\n  \"description\": \"Replaced from Postman\",\n  \"price\": { \"amount\": \"52999.00\", \"currency\": \"INR\" },\n  \"stockQuantity\": 30,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('productEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update product (merge patch)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{productEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": { \"amount\": \"49999.00\" },\n  \"description\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only the members sent change; null removes an optional member."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('productEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stale ETag → 412",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"0\""
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"stockQuantity\": 1 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 412', () => pm.response.to.have.status(412));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing If-Match → 428",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"stockQuantity\": 1 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 428', () => pm.response.to.have.status(428));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validation errors → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"sku\": \"bad sku\", \"name\": \"\", \"category\": \"x\", \"price\": { \"amount\": \"1.999\", \"currency\": \"INR\" }, \"stockQuantity\": -1 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('lists every field', () => pm.expect(pm.response.json().errors.length).to.be.above(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown field (mass assignment) → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id\": \"hack\", \"sku\": \"X-1\", \"name\": \"n\", \"category\": \"TOOLS\", \"price\": { \"amount\": \"1.00\", \"currency\": \"INR\" }, \"stockQuantity\": 1 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('GEN-400-002', () => pm.expect(pm.response.json().errorCode).to.eql('GEN-400-002'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete product (soft)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{productEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products/{{productId}}",
+            "description": "Soft delete. '9. Internal → Restore product' brings it back."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deleted product → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/{{productId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2b. Products v2",
+      "description": "v2 = the same products with three breaking changes: money in integer minor units, cursor pagination, PATCH only (no PUT). Same ids, ETags, scopes and errors as v1. v1 products are deprecated (sunset 2027-06-30). Guide: docs/migrations/products-v2.md.",
+      "item": [
+        {
+          "name": "Create product (v2, minor units)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{skuV2}}\",\n  \"name\": \"Postman Tablet\",\n  \"category\": \"ELECTRONICS\",\n  \"price\": { \"amountMinor\": 2999900, \"currency\": \"INR\" },\n  \"stockQuantity\": 12,\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "2999900 paise = ₹29,999.00. JPY has no minor unit (1250 = ¥1250); BHD has three."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('skuV2', 'PM2-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('productV2Id', pm.response.json().id);",
+                  "pm.collectionVariables.set('productV2Etag', pm.response.headers.get('ETag'));",
+                  "pm.test('integer minor units', () => pm.expect(pm.response.json().price.amountMinor).to.eql(2999900));",
+                  "pm.test('Location is v2', () => pm.expect(pm.response.headers.get('Location')).to.include('/v2/products/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same product through v1 (same id, same ETag)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/{{productV2Id}}",
+            "description": "One resource, two representations: migrate one call at a time."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('v1 shows a decimal string', () => pm.expect(pm.response.json().price.amount).to.eql('29999.00'));",
+                  "pm.test('same ETag as v2', () => pm.expect(pm.response.headers.get('ETag')).to.eql(pm.collectionVariables.get('productV2Etag')));",
+                  "pm.test('v1 products are deprecated', () => pm.expect(pm.response.headers.get('Sunset')).to.include('2027'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List products (v2, cursor)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v2/products?limit=2",
+            "description": "Newest first. Follow links.next (or pass page.nextCursor as cursor) until page.hasMore is false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('no totals in v2', () => pm.expect(b.page).to.not.have.property('totalElements'));",
+                  "pm.collectionVariables.set('v2Cursor', b.page.nextCursor || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Next page (v2)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v2/products?limit=2&cursor={{v2Cursor}}",
+            "description": "Run the previous request first. A cursor only works with the filters it was issued for (else 400 GEN-400-007)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update price (v2 merge patch)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{productV2Etag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/products/{{productV2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": { \"amountMinor\": 2799900 }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Nested members merge: the currency stays."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('productV2Etag', pm.response.headers.get('ETag'));",
+                  "pm.test('currency kept', () => pm.expect(pm.response.json().price.currency).to.eql('INR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "v1 money shape in v2 → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{productV2Etag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/products/{{productV2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"price\": { \"amount\": \"10.00\" } }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('GEN-400-002 at price.amount', () => pm.expect(pm.response.json().errors[0].field).to.eql('price.amount'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT in v2 → 405",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{productV2Etag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/products/{{productV2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "v2 has no full replacement: it would clear members your client doesn't know yet."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete product (v2)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{productV2Etag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v2/products/{{productV2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Product imports (async CSV)",
+      "description": "Multipart upload → 202 + job. Select the file postman/products-import.csv in the 'file' field if Postman cannot find it.",
+      "item": [
+        {
+          "name": "Upload CSV (dry run)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/imports?dryRun=true",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "products-import.csv"
+                }
+              ]
+            },
+            "description": "Validates every row without saving anything."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/imports",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "products-import.csv"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('importId', pm.response.json().id);",
+                  "pm.test('Location', () => pm.expect(pm.response.headers.get('Location')).to.include('/v1/products/imports/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Import status (poll)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/imports/{{importId}}",
+            "description": "Poll until status is SUCCEEDED or FAILED, honouring Retry-After. Expect created = 2 and an error on line 3 (price)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete import",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products/imports/{{importId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Orders",
+      "description": "Idempotent placement, cursor paging, state transitions, batch (207), streaming export. Scopes: orders.read / orders.write.",
+      "item": [
+        {
+          "name": "Place order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{orderKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalReference\": \"{{orderRef}}\",\n  \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"},\n  \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('orderKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('orderRef', 'PO-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('orderId', pm.response.json().id);",
+                  "pm.collectionVariables.set('orderEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry with same Idempotency-Key → replay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{orderKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalReference\": \"{{orderRef}}\",\n  \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"},\n  \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Same key + same body: the stored response comes back, no second order."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('replayed', () => pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true'));",
+                  "pm.test('same order', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('orderId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same key, different body → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{orderKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"},\n  \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 2 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('GEN-422-002', () => pm.expect(pm.response.json().errorCode).to.eql('GEN-422-002'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Idempotency-Key → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"},\n  \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List orders (first page)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/orders?limit=2&status=PLACED,SHIPPED,DELIVERED,CANCELLED",
+            "description": "Newest first. Keyset pagination: follow links.next, or pass page.nextCursor as cursor with the same filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('nextCursor', pm.response.json().page.nextCursor || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List orders (next page)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/orders?limit=2&status=PLACED,SHIPPED,DELIVERED,CANCELLED&cursor={{nextCursor}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('orderEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ship order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}/ship",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"carrier\": \"BlueDart\", \"trackingNumber\": \"BD123456789IN\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('SHIPPED', () => pm.expect(pm.response.json().status).to.eql('SHIPPED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel shipped order → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}/cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"reason\": \"Too late\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deliver order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}/deliver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('DELIVERED', () => pm.expect(pm.response.json().status).to.eql('DELIVERED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order to cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"},\n  \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('cancelOrderId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/{{cancelOrderId}}/cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"reason\": \"Customer changed their mind\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Stock is returned to the product."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Batch place orders → 207",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/batch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orders\": [\n    { \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"}, \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 1 } ] },\n    { \"shippingAddress\": {\"recipient\": \"Asha Verma\", \"line1\": \"221B MG Road\", \"city\": \"Bengaluru\", \"postalCode\": \"560001\", \"country\": \"IN\"}, \"items\": [ { \"productId\": \"{{orderProductId}}\", \"quantity\": 100000 } ] }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Each item succeeds or fails on its own; the body has one result per item."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 207', () => pm.response.to.have.status(207));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export orders (CSV stream)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/csv"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/export?createdFrom={{windowFrom}}&createdTo={{windowTo}}",
+            "description": "Streams as it reads; window ≤ 31 days. Costs 10 rate-limit units."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.collectionVariables.set('windowFrom', new Date(now.getTime() - 24 * 3600 * 1000).toISOString());",
+                  "pm.collectionVariables.set('windowTo', new Date(now.getTime() + 60 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export orders (NDJSON stream)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/x-ndjson"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/orders/export?createdFrom={{windowFrom}}&createdTo={{windowTo}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.collectionVariables.set('windowFrom', new Date(now.getTime() - 24 * 3600 * 1000).toISOString());",
+                  "pm.collectionVariables.set('windowTo', new Date(now.getTime() + 60 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Reports (async job + download)",
+      "description": "POST → 202 + Location; poll; download with Range and Repr-Digest. Scope: reports.read.",
+      "item": [
+        {
+          "name": "Request order report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"createdFrom\": \"{{windowFrom}}\", \"createdTo\": \"{{windowTo}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.collectionVariables.set('windowFrom', new Date(now.getTime() - 24 * 3600 * 1000).toISOString());",
+                  "pm.collectionVariables.set('windowTo', new Date(now.getTime() + 60 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('reportId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report status (poll)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/reports/{{reportId}}",
+            "description": "Repeat until status = SUCCEEDED (the job worker polls every second)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/csv"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/reports/{{reportId}}/file"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 or 409 if not ready yet', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+                  "if (pm.response.code === 200) { pm.test('Repr-Digest', () => pm.expect(pm.response.headers.get('Repr-Digest')).to.match(/^sha-256=:/)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download first 64 bytes (Range) → 206",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/csv"
+              },
+              {
+                "key": "Range",
+                "value": "bytes=0-63"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/reports/{{reportId}}/file"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('206 or 409', () => pm.expect(pm.response.code).to.be.oneOf([206, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete report",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/reports/{{reportId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Webhooks",
+      "description": "Signed push notifications. Scope: webhooks.manage. Set webhookUrl to a public https endpoint (e.g. a webhook.site URL). Locally, run the API with --partner-api.webhooks.allow-private-targets=true to use http://127.0.0.1.",
+      "item": [
+        {
+          "name": "Register webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/webhooks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"{{webhookUrl}}\",\n  \"events\": [\"order.placed\", \"order.shipped\", \"job.completed\"],\n  \"description\": \"Postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The signing secret is in this response only. It is saved to the webhookSecret variable."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('webhookId', b.id);",
+                  "pm.collectionVariables.set('webhookSecret', b.secret);",
+                  "pm.collectionVariables.set('webhookEtag', pm.response.headers.get('ETag'));",
+                  "pm.test('secret shown once', () => pm.expect(b.secret).to.match(/^whsec_/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List webhooks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get webhook",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('webhookEtag', pm.response.headers.get('ETag'));",
+                  "pm.test('no secret', () => pm.expect(pm.response.json().secret).to.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update webhook (merge patch)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{webhookEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"description\": \"Updated from Postman\", \"events\": [\"order.placed\", \"order.shipped\", \"order.delivered\", \"job.completed\"] }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Patchable: url, events, description, enabled."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('webhookEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send test event (ping)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}/ping"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('deliveryId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delivery log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}/deliveries?limit=20",
+            "description": "Filter with status=PENDING,DELIVERED,FAILED. Kept for 7 days."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get delivery (payload + attempts)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}/deliveries/{{deliveryId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Redeliver",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}/deliveries/{{deliveryId}}/redeliver"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 (or 409 while sending)', () => pm.expect(pm.response.code).to.be.oneOf([202, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate secret",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}/rotate-secret"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('webhookSecret', pm.response.json().secret);",
+                  "pm.collectionVariables.set('webhookEtag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete webhook",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{webhookEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/webhooks/{{webhookId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Rate limits",
+      "description": "Token bucket per partner. Every authenticated response carries RateLimit-Policy and RateLimit.",
+      "item": [
+        {
+          "name": "Show rate-limit headers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/orders?limit=1",
+            "description": "Run this request with the Collection Runner many times to see r count down and, past the quota, 429 with Retry-After."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('RateLimit headers', () => {",
+                  "    pm.expect(pm.response.headers.get('RateLimit-Policy')).to.match(/q=\\d+;w=\\d+/);",
+                  "    pm.expect(pm.response.headers.get('RateLimit')).to.match(/r=\\d+;t=\\d+/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Errors & security",
+      "description": "RFC 9457 problem+json for every failure.",
+      "item": [
+        {
+          "name": "No token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/products",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('WWW-Authenticate', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing scope → 403 (GLOBEX writes)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"sku\": \"G-1\", \"name\": \"n\", \"category\": \"TOOLS\", \"price\": { \"amount\": \"1.00\", \"currency\": \"INR\" }, \"stockQuantity\": 1 }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{globexToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Run '0. Auth → Get read-only token (GLOBEX)' first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other partner's order → 404 (GLOBEX reads ACME)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/orders/{{orderId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{globexToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Ownership: 404, not 403, so ids can't be probed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown route → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/nope"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unacceptable Accept → 406",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 406', () => pm.response.to.have.status(406));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong Content-Type → 415",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "hello",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 415', () => pm.response.to.have.status(415));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid JSON → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/v1/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"sku\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Internal (HTTP Basic)",
+      "description": "Operator endpoints on a separate chain: HTTP Basic, roles OPS / OPS_ADMIN. Not for partners.",
+      "item": [
+        {
+          "name": "Stats (ops)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/internal/v1/stats",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{opsUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{opsPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore product as ops → 403",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/internal/v1/products/{{productId}}/restore",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{opsUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{opsPassword}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Restoring needs OPS_ADMIN."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore product (ops-admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/internal/v1/products/{{productId}}/restore",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{opsAdminUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{opsAdminPassword}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Brings back the product deleted in '2. Products'."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/internal/v1/stats",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{opsUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "wrong",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

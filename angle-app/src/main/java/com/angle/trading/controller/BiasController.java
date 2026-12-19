@@ -22,7 +22,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Dashboard endpoints.
@@ -32,6 +34,7 @@ import java.util.List;
  *   GET /api/bias/sheet     → JSON of default instrument's sheet
  *   GET /api/bias/sheet/{symbolToken} → JSON for one instrument
  *   GET /api/bias/all       → JSON list of every configured instrument's sheet
+ *   GET /api/bias/overview[/{symbolToken}][?asOf=] → everything the page shows (React)
  */
 @Controller
 @RequiredArgsConstructor
@@ -72,6 +75,17 @@ public class BiasController {
      * auto-refresh disabled, banner shown.
      */
     private String renderDashboard(Model model, BiasProperties.Instrument cfg, LocalDateTime asOfLocal) {
+        model.addAllAttributes(overview(cfg, asOfLocal));
+        return "bias/dashboard";
+    }
+
+    /**
+     * Everything the dashboard shows — shared by the Thymeleaf page and the
+     * React page (GET /api/bias/overview[/{symbolToken}]).
+     * If asOfLocal is set → historical mode: all data as-of that past instant,
+     * auto-refresh disabled, banner shown.
+     */
+    private Map<String, Object> overview(BiasProperties.Instrument cfg, LocalDateTime asOfLocal) {
         Instant asOfInstant = asOfLocal == null ? null : asOfLocal.atZone(ZoneId.systemDefault()).toInstant();
         boolean historical = asOfInstant != null;
 
@@ -82,17 +96,35 @@ public class BiasController {
         List<TickerFetcher.Ticker> tickers =
                 tickerFetcher.fetchAll(instruments, cfg.getSymbolToken(), sheet, asOfInstant);
 
-        model.addAttribute("sheet", sheet);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("sheet", sheet);
         // Historical mode disables auto-refresh (data doesn't change).
-        model.addAttribute("refreshSeconds", historical ? 0 : biasProperties.getRefreshMinutes() * 60);
-        model.addAttribute("instruments", instruments);
-        model.addAttribute("currentToken", cfg.getSymbolToken());
-        model.addAttribute("tickers", tickers);
-        model.addAttribute("recentChanges", biasChangeHistory.recent());
-        model.addAttribute("activeSessions", sessionManager.list());
-        model.addAttribute("historical", historical);
-        model.addAttribute("asOfDisplay", historical ? asOfLocal.toString() : null);
-        return "bias/dashboard";
+        m.put("refreshSeconds", historical ? 0 : biasProperties.getRefreshMinutes() * 60);
+        m.put("instruments", instruments);
+        m.put("currentToken", cfg.getSymbolToken());
+        m.put("tickers", tickers);
+        m.put("recentChanges", biasChangeHistory.recent());
+        m.put("activeSessions", sessionManager.list());
+        m.put("historical", historical);
+        m.put("asOfDisplay", historical ? asOfLocal.toString() : null);
+        return m;
+    }
+
+    @GetMapping("/api/bias/overview")
+    @ResponseBody
+    public Map<String, Object> overviewJson(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime asOf) {
+        return overview(firstConfiguredOrDefault(), asOf);
+    }
+
+    @GetMapping("/api/bias/overview/{symbolToken}")
+    @ResponseBody
+    public Map<String, Object> overviewJsonFor(
+            @PathVariable String symbolToken,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime asOf) {
+        return overview(findByToken(symbolToken), asOf);
     }
 
     /**

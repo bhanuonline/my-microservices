@@ -1,0 +1,142 @@
+server:
+  port: 8120
+
+spring:
+  application:
+    name: kafka-lab
+  kafka:
+    # Host listener from kafka-compose.yml. Inside docker use my-kafka:29092.
+    # Read by our own Java config (config/KafkaProducerConfig etc.) — we build the
+    # factories by hand to SEE every setting instead of relying on auto-config.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  # Phase 5 idempotent consumer: processed_events + wallet_balance (schema.sql)
+  datasource:
+    url: jdbc:h2:mem:kafkalab;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+
+# ─── kafka-lab topics (bound to TopicsProperties) ─────────────────────
+kafka-lab:
+  # Phase 9: ops
+  ops:
+    lag-refresh-ms: ${LAG_REFRESH_MS:10000}   # ConsumerLagMonitor → gauge kafka.lab.consumer.lag
+  # Phase 8: Kafka Streams (topics/stores are constants in streams/LabTopology)
+  streams:
+    application-id: kafka-lab-streams
+    # blank → fresh temp dir per start (state restored from changelogs); set for a stable RocksDB dir
+    state-dir: ${KAFKA_STREAMS_STATE_DIR:}
+    processing-guarantee: at_least_once     # or exactly_once_v2 (needs the transaction-state topic)
+    threads: 2
+  topics:
+    basic:
+      name: lab.basic.messages
+      partitions: 3          # max useful consumer parallelism in one group = 3
+      replicas: 1            # single broker locally → RF must be 1
+      retention-ms: 86400000 # 1 day; after that segments are eligible for deletion
+    producer-orders:
+      name: lab.producer.orders
+      partitions: 4          # partition 0 reserved for "vip-" keys by VipPartitioner
+      replicas: 1
+      retention-ms: 86400000
+    producer-bench:
+      name: lab.producer.bench
+      partitions: 3
+      replicas: 1
+      retention-ms: 3600000  # 1 hour — benchmark data is throwaway
+    consumer-events:
+      name: lab.consumer.events
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    serde-orders:
+      name: lab.serde.orders
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    serde-payments:
+      name: lab.serde.payments
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    errors-blocking:        # + lab.errors.blocking.DLT (same partition count, created in ErrorsConfig)
+      name: lab.errors.blocking
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    errors-nonblocking:     # retry/DLT topics are created by @RetryableTopic
+      name: lab.errors.nonblocking
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    errors-wallet:
+      name: lab.errors.wallet
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    tx-events:
+      name: lab.tx.events
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    tx-orders:
+      name: lab.tx.orders
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    tx-invoices:
+      name: lab.tx.invoices
+      partitions: 3
+      replicas: 1
+      retention-ms: 86400000
+    tx-semantics:
+      name: lab.tx.semantics
+      partitions: 1          # one partition → offsets are easy to follow in the simulation
+      replicas: 1
+      retention-ms: 86400000
+  consumer:
+    basic-group: kafka-lab-basic
+    concurrency: 3           # 3 listener threads = 1 per partition
+    producer-group: kafka-lab-producer
+    group-demo-concurrency: 2   # 2 threads, 3 partitions → one thread owns 2 partitions
+    # Static membership (KIP-345): set e.g. "kafka-lab-a" so a quick restart does NOT trigger a
+    # rebalance. Spring appends -0, -1 per thread. Blank = normal dynamic membership.
+    group-instance-id: ${GROUP_INSTANCE_ID:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: always
+      # /actuator/health/liveness + /readiness (Kubernetes probes)
+      probes:
+        enabled: true
+      group:
+        # Readiness = "can I serve traffic?" → Kafka reachable + Streams running.
+        # Liveness stays process-only: restarting the pod does not fix a broker outage.
+        readiness:
+          include: readinessState,kafkaCluster,kafkaStreams
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: 1.0          # demo: trace everything (default 0.1)
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.example.kafkalab: DEBUG
+    # Kafka clients are very chatty at INFO (prints full config on every client start).
+    org.apache.kafka: WARN

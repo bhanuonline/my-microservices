@@ -1,0 +1,30 @@
+/* Generated from static/css/admin-news.css: scoped under .an-news-page. Edit freely. */
+.an-news-page { max-width:1200px; margin:0 auto; padding:32px; }
+.an-news-page h1 { font-size:26px; font-weight:700; letter-spacing:-.02em; margin:0 0 6px; }
+.an-news-page .sub { color:var(--muted); font-size:13px; }
+.an-news-page .toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:24px 0; }
+.an-news-page button, .an-news-page .btn { padding:8px 14px; font:inherit; font-size:12.5px; font-weight:600; background:var(--primary); color:#fff; border:0; border-radius:7px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.an-news-page .btn.ghost { background:var(--surface); color:var(--ink); border:1px solid var(--border); }
+.an-news-page .stats { display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; margin-bottom:24px; }
+.an-news-page .stat { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+.an-news-page .stat .lbl { font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+.an-news-page .stat .val { font-size:22px; font-weight:700; margin-top:4px; }
+.an-news-page .section { margin-top:32px; }
+.an-news-page .section h2 { font-size:16px; font-weight:700; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+.an-news-page .section h2 .count { color:var(--faint); font-weight:500; font-size:13px; }
+.an-news-page .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:10px; display:grid; grid-template-columns:110px 1fr auto; gap:16px; align-items:center; }
+.an-news-page .card.HIGH { border-left:4px solid var(--hi); }
+.an-news-page .card.MEDIUM { border-left:4px solid var(--md); }
+.an-news-page .card.LOW { border-left:4px solid var(--lo); }
+.an-news-page .sev { display:inline-flex; padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700; letter-spacing:.05em; }
+.an-news-page .sev.HIGH { background:var(--hi-2); color:var(--hi); }
+.an-news-page .sev.MEDIUM { background:var(--md-2); color:var(--md); }
+.an-news-page .sev.LOW { background:var(--lo-2); color:var(--lo); }
+.an-news-page .card .name { font-size:15px; font-weight:600; margin-bottom:3px; }
+.an-news-page .card .meta { font-size:12px; color:var(--muted); }
+.an-news-page .card .meta code { font-family:'IBM Plex Mono', monospace; background:#F0F3F8; padding:1px 5px; border-radius:3px; }
+.an-news-page .active-banner { background:var(--hi-2); border:1px solid var(--hi); border-radius:10px; padding:12px 16px; color:var(--hi); font-weight:600; margin-bottom:16px; }
+.an-news-page .empty { color:var(--faint); font-style:italic; text-align:center; padding:24px; }
+.an-news-page .status-pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+.an-news-page .status-pill.on { background:var(--lo-2); color:var(--lo); }
+.an-news-page .status-pill.off { background:#FEE2E2; color:var(--hi); }

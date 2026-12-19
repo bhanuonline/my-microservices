@@ -1,5 +1,7 @@
 package com.angle.trading.config;
 
+import com.angle.trading.security.ApiAuthenticationEntryPoint;
+import com.angle.trading.security.ApiTwoFactorGuardFilter;
 import com.angle.trading.security.CustomAuthenticationFailureHandler;
 import com.angle.trading.security.CustomLogoutSuccessHandler;
 import com.angle.trading.security.RateLimitFilter;
@@ -58,22 +60,49 @@ public class SecurityConfig {
 
     // ============================================================
     // Chain 1: REST API — /api/**
-    // Stateless, HTTP Basic, no CSRF, returns 401 (no login redirect)
+    // Two ways in:
+    //   • the browser login session (React app, HTMX cards) — read only,
+    //     NEVER creates a session, so Basic callers stay stateless
+    //   • HTTP Basic (curl / Postman / scripts)
+    // No CSRF: the session cookie is SameSite=Lax (application.properties),
+    // so cross-site POSTs arrive without it. Returns 401, never a login redirect.
     // ============================================================
     @Bean
     @Order(1)
     public SecurityFilterChain apiFilterChain(HttpSecurity http) throws Exception {
+        ApiAuthenticationEntryPoint entryPoint = new ApiAuthenticationEntryPoint();
         http
                 .securityMatcher("/api/**")
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.NEVER))
                 .authorizeHttpRequests(auth -> auth
+                        // Admin JSON (React admin pages, indicator-cache tools) — same
+                        // rule as the /admin/** page chain. Before this, any signed-in
+                        // user could call /api/admin/cache/indicators/clear.
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // Admin-only actions that predate the /api/admin prefix (only
+                        // the admin News / Pipeline / Backtest pages call them).
+                        .requestMatchers(org.springframework.http.HttpMethod.POST,
+                                "/api/news/enable", "/api/news/severity", "/api/news/reload",
+                                // Signal-pipeline gate toggles (admin Pipeline page)
+                                "/api/regime/**", "/api/mtf/**", "/api/trailing/**").hasRole("ADMIN")
+                        .requestMatchers("/api/backtest/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .httpBasic(Customizer.withDefaults())
+                .exceptionHandling(ex -> ex.accessDeniedHandler((req, res, e) -> {
+                        res.setStatus(403);
+                        res.setContentType("application/json");
+                        res.getWriter().write("{\"error\":\"Admin role required\"}");
+                }))
+                .httpBasic(basic -> basic.authenticationEntryPoint(entryPoint))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint))
+                // A session that passed the password step but not the TOTP code
+                // must not reach the API (the page chains enforce this with
+                // TwoFactorAuthenticationFilter; this is the /api equivalent).
+                .addFilterAfter(new ApiTwoFactorGuardFilter(), UsernamePasswordAuthenticationFilter.class)
                 // Rate-limit AFTER auth so SecurityContextHolder has the username.
                 // Unauthenticated requests get a 401 from BasicAuthFilter before
                 // reaching the rate-limit filter — no bypass risk.
-                .addFilterAfter(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterAfter(rateLimitFilter, ApiTwoFactorGuardFilter.class);
         return http.build();
     }
 
@@ -140,6 +169,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public landing page + auth pages + static assets
                         .requestMatchers("/", "/auth/**", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        // React: the sign-in pages + landing, the SPA shell they load, and its static
+                        // bundle (code only, no data). Every other /app/** page still needs login.
+                        .requestMatchers("/app/auth/**", "/app/welcome", "/app/index.html", "/app/assets/**").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(this::configureFormSession)
                 .formLogin(login -> login

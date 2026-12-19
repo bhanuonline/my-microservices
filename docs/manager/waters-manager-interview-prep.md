@@ -25,7 +25,8 @@ Sell yourself as **Manager → Manager** move, combining tech depth + delivery l
 >
 > Beyond delivery, I **guide the team on technical challenges, contribute to design discussions, drive automation improvements, and lead production incident response**.
 >
-> Recently I've been investing in **system design, cloud architecture, and AI** — and I see this Manager role at Waters as the **right next step in my journey**.
+> "Recently, I've been focusing on strengthening my expertise in system design, cloud architecture, and AI, while continuously growing as a technology leader.".
+> "That's a brief overview of my professional journey. Thank you."
 
 **Delivery rules:**
 - End on the closing line. **Stop. Don't fill silence.**

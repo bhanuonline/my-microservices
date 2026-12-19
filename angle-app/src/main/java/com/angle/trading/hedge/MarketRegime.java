@@ -1,5 +1,13 @@
 package com.angle.trading.hedge;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
+/**
+ * Serialised as an object — { "name", "label", "description" } — because the
+ * hedge pages show the label and description (as a bare string they showed
+ * "undefined").
+ */
+@JsonFormat(shape = JsonFormat.Shape.OBJECT)
 public enum MarketRegime {
     STRONG_BULLISH("Strong Bullish",   "ADX > 25, RSI 50–65, Price > EMA-21"),
     MILD_BULLISH  ("Mild Bullish",     "ADX 20–25, RSI 45–55, Price > EMA-21"),
@@ -15,6 +23,7 @@ public enum MarketRegime {
         this.description = description;
     }
 
+    public String getName()        { return name(); }
     public String getLabel()       { return label; }
     public String getDescription() { return description; }
 }

@@ -1,0 +1,275 @@
+//@version=6
+// ─────────────────────────────────────────────────────────────────────────────
+// MTF EMA Trend Strategy · Buy / Sell with Stop-loss and Target
+//
+// Entry (chart timeframe, e.g. 5m), all must be true on a closed candle:
+//   1. Higher timeframe (default 15m): EMA 9 above EMA 21          → trend is up
+//   2. Optional 2nd higher timeframe (default 1h): close above EMA 50
+//   3. Chart: EMA 9 CROSSES ABOVE EMA 21 (default trigger). The filters below may confirm
+//      on the cross candle or within "Confirm within N bars" after it; one trade per cross.
+//      Alternative trigger "Trend start": all conditions become true together.
+//   4. ADX ≥ 20 with +DI above −DI                                   (optional)
+//   5. Close above VWAP                                              (optional, intraday)
+//   6. Inside the trading session (default 09:30–14:45)              (optional)
+// Stop-loss  : ATR × multiplier, or below the recent swing low.
+// Target     : reward : risk multiple of the stop distance (default 2 : 1).
+// Optional   : move stop to break-even after 1R; square off everything at 15:15.
+// Short trades are the mirror image and are OFF by default.
+//
+// Each exit is labelled on the chart: TARGET ✓, SL ✗, EOD or BE.
+// Higher-timeframe values come from the last COMPLETED candle (no repaint).
+// Back-test results include commission and slippage set below.
+// Educational tool, not investment advice.
+// ─────────────────────────────────────────────────────────────────────────────
+strategy("MTF EMA Trend Strategy · SL / Target", shorttitle = "MTF-Strat", overlay = true,
+     initial_capital = 100000, default_qty_type = strategy.percent_of_equity, default_qty_value = 10,
+     commission_type = strategy.commission.percent, commission_value = 0.03, slippage = 1,
+     pyramiding = 0, max_labels_count = 500)
+
+// ── Inputs ───────────────────────────────────────────────────────────────────
+grpE = "Chart EMAs"
+fastLen = input.int(9,  "Fast EMA", minval = 1, group = grpE)
+slowLen = input.int(21, "Slow EMA", minval = 1, group = grpE)
+
+grpT = "Higher timeframes"
+htf1       = input.timeframe("15", "Trend timeframe", group = grpT)
+htfFastLen = input.int(9,  "Trend TF fast EMA", minval = 1, group = grpT)
+htfSlowLen = input.int(21, "Trend TF slow EMA", minval = 1, group = grpT)
+htf2On     = input.bool(false, "Also require bias timeframe", group = grpT)
+htf2       = input.timeframe("60", "Bias timeframe", group = grpT)
+htf2Len    = input.int(50, "Bias TF EMA (close must be above it)", minval = 1, group = grpT)
+
+grpX = "Entry trigger"
+trigger     = input.string("EMA crossover", "Buy when", options = ["EMA crossover", "Trend start"], group = grpX,
+     tooltip = "EMA crossover: buy when the fast EMA crosses above the slow EMA and the filters agree. Trend start: buy when all conditions first become true.")
+crossWindow = input.int(0, "Confirm within N bars after the cross", minval = 0, maxval = 20, group = grpX,
+     tooltip = "0 = filters must agree on the crossover candle itself. 3 = they may agree up to 3 candles later.")
+exitOnCross = input.bool(false, "Also exit when the EMAs cross back", group = grpX)
+showCross   = input.bool(true, "Mark every EMA crossover", group = grpX)
+
+grpF = "Filters"
+useAdx  = input.bool(true, "ADX filter", group = grpF)
+adxLen  = input.int(14, "ADX length", minval = 1, group = grpF)
+adxMin  = input.float(20, "ADX at least", group = grpF)
+useVwap = input.bool(true, "VWAP filter (intraday only)", group = grpF)
+
+grpR = "Stop-loss and target"
+slType   = input.string("ATR", "Stop-loss type", options = ["ATR", "Swing"], group = grpR)
+atrLen   = input.int(14, "ATR length", minval = 1, group = grpR)
+atrMult  = input.float(1.5, "ATR multiplier", minval = 0.1, step = 0.1, group = grpR)
+swingLen = input.int(10, "Swing lookback (bars)", minval = 2, group = grpR)
+rr       = input.float(2.0, "Target = reward : risk", minval = 0.5, step = 0.5, group = grpR)
+beOn     = input.bool(false, "Move stop to break-even after 1R", group = grpR)
+
+grpS = "Session"
+allowShort = input.bool(false, "Allow short (sell) trades", group = grpS)
+sessOn     = input.bool(true, "Only enter inside session", group = grpS)
+sess       = input.session("0930-1445", "Entry session", group = grpS)
+eodOn      = input.bool(true, "Square off at end of day", group = grpS)
+eodSess    = input.session("1515-1530", "Square-off window", group = grpS)
+
+grpV = "Display"
+tblOn = input.bool(true, "Show dashboard", group = grpV)
+
+// ── Colours ──────────────────────────────────────────────────────────────────
+cBull = #089981
+cBear = #f23645
+cFast = #2962ff
+cSlow = #ff6d00
+
+// ── Calculations ─────────────────────────────────────────────────────────────
+emaF = ta.ema(close, fastLen)
+emaS = ta.ema(close, slowLen)
+[pdi, mdi, adx] = ta.dmi(adxLen, adxLen)
+atr     = ta.atr(atrLen)
+vwapV   = ta.vwap(hlc3)
+swingLo = ta.lowest(low, swingLen)
+swingHi = ta.highest(high, swingLen)
+
+// Higher timeframes: last completed candle only.
+[h1F, h1S] = request.security(syminfo.tickerid, htf1, [ta.ema(close, htfFastLen)[1], ta.ema(close, htfSlowLen)[1]], lookahead = barmerge.lookahead_on)
+[h2E, h2C] = request.security(syminfo.tickerid, htf2, [ta.ema(close, htf2Len)[1], close[1]], lookahead = barmerge.lookahead_on)
+
+intraday  = timeframe.isintraday
+vwapOn    = useVwap and intraday
+inSess    = not sessOn or not intraday or not na(time(timeframe.period, sess))
+eodNow    = eodOn and intraday and not na(time(timeframe.period, eodSess))
+
+htfBull = h1F > h1S
+htfBear = h1F < h1S
+b2Bull  = not htf2On or h2C > h2E
+b2Bear  = not htf2On or h2C < h2E
+adxBull = not useAdx or (adx >= adxMin and pdi > mdi)
+adxBear = not useAdx or (adx >= adxMin and mdi > pdi)
+vwBull  = not vwapOn or close > vwapV
+vwBear  = not vwapOn or close < vwapV
+
+longCond  = emaF > emaS and close > emaF and htfBull and b2Bull and adxBull and vwBull
+shortCond = emaF < emaS and close < emaF and htfBear and b2Bear and adxBear and vwBear
+
+flat     = strategy.position_size == 0
+// EMA crossover trigger: remember the last cross and use it for one trade only.
+crossUp = ta.crossover(emaF, emaS)
+crossDn = ta.crossunder(emaF, emaS)
+var int  upBar  = na
+var int  dnBar  = na
+var bool upUsed = false
+var bool dnUsed = false
+if crossUp
+    upBar  := bar_index
+    upUsed := false
+if crossDn
+    dnBar  := bar_index
+    dnUsed := false
+
+filtLong  = htfBull and b2Bull and adxBull and vwBull
+filtShort = htfBear and b2Bear and adxBear and vwBear
+crossLongOk  = not na(upBar) and bar_index - upBar <= crossWindow and emaF > emaS and not upUsed and filtLong
+crossShortOk = not na(dnBar) and bar_index - dnBar <= crossWindow and emaF < emaS and not dnUsed and filtShort
+
+useCross = trigger == "EMA crossover"
+longTrig  = useCross ? crossLongOk  : longCond and not longCond[1]
+shortTrig = useCross ? crossShortOk : shortCond and not shortCond[1]
+
+longSig  = barstate.isconfirmed and longTrig and inSess and flat and not eodNow
+shortSig = barstate.isconfirmed and allowShort and shortTrig and inSess and flat and not eodNow
+if longSig
+    upUsed := true
+if shortSig
+    dnUsed := true
+
+// ── Orders ───────────────────────────────────────────────────────────────────
+var float entryRef = na     // signal close, used for SL/target
+var float slPx     = na
+var float tpPx     = na
+var float riskPx   = na
+
+f_px(float v) => str.tostring(v, format.mintick)
+
+if longSig
+    sl = slType == "ATR" ? close - atrMult * atr : swingLo - syminfo.mintick
+    if close - sl > 0
+        entryRef := close
+        slPx     := sl
+        riskPx   := close - sl
+        tpPx     := close + rr * riskPx
+        strategy.entry("Long", strategy.long)
+        label.new(bar_index, low, "BUY " + f_px(close) + "\nSL " + f_px(slPx) + "\nTGT " + f_px(tpPx),
+             yloc = yloc.belowbar, style = label.style_label_up, color = cBull, textcolor = color.white, size = size.small)
+        alert("BUY " + syminfo.ticker + " @ " + f_px(close) + " · SL " + f_px(slPx) + " · TGT " + f_px(tpPx), alert.freq_once_per_bar_close)
+
+if shortSig
+    sl = slType == "ATR" ? close + atrMult * atr : swingHi + syminfo.mintick
+    if sl - close > 0
+        entryRef := close
+        slPx     := sl
+        riskPx   := sl - close
+        tpPx     := close - rr * riskPx
+        strategy.entry("Short", strategy.short)
+        label.new(bar_index, high, "SELL " + f_px(close) + "\nSL " + f_px(slPx) + "\nTGT " + f_px(tpPx),
+             yloc = yloc.abovebar, style = label.style_label_down, color = cBear, textcolor = color.white, size = size.small)
+        alert("SELL " + syminfo.ticker + " @ " + f_px(close) + " · SL " + f_px(slPx) + " · TGT " + f_px(tpPx), alert.freq_once_per_bar_close)
+
+// Break-even: once price has moved 1R in our favour, stop goes to entry.
+if beOn and strategy.position_size > 0 and high >= entryRef + riskPx
+    slPx := math.max(slPx, entryRef)
+if beOn and strategy.position_size < 0 and low <= entryRef - riskPx
+    slPx := math.min(slPx, entryRef)
+
+// Stop and target orders (also placed on the signal bar so they are live from the first fill).
+if strategy.position_size > 0 or longSig
+    strategy.exit("XL", "Long", stop = slPx, limit = tpPx, comment_profit = "TARGET", comment_loss = "SL")
+if strategy.position_size < 0 or shortSig
+    strategy.exit("XS", "Short", stop = slPx, limit = tpPx, comment_profit = "TARGET", comment_loss = "SL")
+
+if exitOnCross and strategy.position_size > 0 and crossDn
+    strategy.close("Long", comment = "CROSS")
+if exitOnCross and strategy.position_size < 0 and crossUp
+    strategy.close("Short", comment = "CROSS")
+
+if eodNow and not flat
+    strategy.close_all(comment = "EOD")
+
+// ── Label every exit: TARGET ✓ / SL ✗ / BE / EOD ────────────────────────────
+var int lastClosed = 0
+var int nTarget = 0
+var int nStop   = 0
+var int nOther  = 0
+
+if strategy.closedtrades > lastClosed
+    n      = strategy.closedtrades - 1
+    exitPx = strategy.closedtrades.exit_price(n)
+    entPx  = strategy.closedtrades.entry_price(n)
+    isLong = strategy.closedtrades.size(n) > 0
+    pct    = (exitPx - entPx) / entPx * 100 * (isLong ? 1 : -1)
+    cmt    = strategy.closedtrades.exit_comment(n)
+    isBE   = cmt == "SL" and math.abs(exitPx - entPx) <= 3 * syminfo.mintick
+    kind   = cmt == "TARGET" ? "TARGET ✓" : isBE ? "BE" : cmt == "SL" ? "SL ✗" : cmt == "CROSS" ? "EXIT (cross)" : "EOD"
+    if cmt == "TARGET"
+        nTarget += 1
+    else if cmt == "SL" and not isBE
+        nStop += 1
+    else
+        nOther += 1
+    pctTxt = (pct >= 0 ? "+" : "") + str.tostring(pct, "#.##") + "%"
+    label.new(bar_index, exitPx, kind + " " + pctTxt, style = label.style_label_left,
+         color = cmt == "TARGET" ? cBull : cmt == "SL" and not isBE ? cBear : color.gray,
+         textcolor = color.white, size = size.small)
+    alert(kind + " " + syminfo.ticker + " @ " + f_px(exitPx) + " (" + pctTxt + ")", alert.freq_once_per_bar)
+    lastClosed := strategy.closedtrades
+
+// ── Plots ────────────────────────────────────────────────────────────────────
+plot(emaF, "Fast EMA", color = cFast, linewidth = 2)
+plot(emaS, "Slow EMA", color = cSlow, linewidth = 2)
+plot(h1F, "Trend TF fast EMA", color = color.new(cFast, 50), style = plot.style_stepline)
+plot(h1S, "Trend TF slow EMA", color = color.new(cSlow, 50), style = plot.style_stepline)
+plot(htf2On ? h2E : na, "Bias TF EMA", color = color.new(color.gray, 30), style = plot.style_stepline, linewidth = 2)
+plot(vwapOn ? vwapV : na, "VWAP", color = color.new(#9c27b0, 20))
+
+inPos = strategy.position_size != 0
+plot(inPos ? slPx : na, "Stop-loss", color = cBear, style = plot.style_linebr, linewidth = 2)
+plot(inPos ? tpPx : na, "Target",    color = cBull, style = plot.style_linebr, linewidth = 2)
+plot(inPos ? strategy.position_avg_price : na, "Entry", color = color.gray, style = plot.style_linebr)
+plotshape(showCross and crossUp, "EMA cross up", shape.triangleup, location.belowbar, color.new(cFast, 20), size = size.tiny)
+plotshape(showCross and crossDn, "EMA cross down", shape.triangledown, location.abovebar, color.new(cSlow, 20), size = size.tiny)
+bgcolor(htfBull ? color.new(cBull, 94) : htfBear ? color.new(cBear, 94) : na, title = "Trend TF background")
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+var table tbl = table.new(position.top_right, 2, 10, bgcolor = color.new(chart.bg_color, 5),
+     border_color = color.new(chart.fg_color, 85), border_width = 1, frame_color = color.new(chart.fg_color, 70), frame_width = 1)
+
+f_cell(int c, int r, string txt, color col) =>
+    table.cell(tbl, c, r, txt, text_color = col, text_size = size.small, text_halign = text.align_left)
+
+f_tf(string tf) =>
+    secs = timeframe.in_seconds(tf)
+    secs < 86400 ? str.tostring(int(secs / 60)) + "m" : tf
+
+if tblOn and barstate.islast
+    fg  = chart.fg_color
+    dim = color.new(fg, 45)
+    f_cell(0, 0, "Trend " + f_tf(htf1), fg)
+    f_cell(1, 0, htfBull ? "▲ Bull" : htfBear ? "▼ Bear" : "n/a", htfBull ? cBull : htfBear ? cBear : dim)
+    f_cell(0, 1, "Chart " + f_tf(timeframe.period), fg)
+    f_cell(1, 1, emaF > emaS ? "▲ EMA " + str.tostring(fastLen) + " > " + str.tostring(slowLen) : "▼ EMA " + str.tostring(fastLen) + " < " + str.tostring(slowLen), emaF > emaS ? cBull : cBear)
+    f_cell(0, 2, "ADX", fg)
+    f_cell(1, 2, str.tostring(adx, "#.0") + (pdi > mdi ? " · +DI leads" : " · −DI leads"), adx >= adxMin ? (pdi > mdi ? cBull : cBear) : dim)
+    f_cell(0, 3, "VWAP", fg)
+    f_cell(1, 3, not vwapOn ? "off" : close > vwapV ? "Above" : "Below", not vwapOn ? dim : close > vwapV ? cBull : cBear)
+
+    posTxt = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "Flat · waiting"
+    f_cell(0, 4, "Position", fg)
+    f_cell(1, 4, posTxt, strategy.position_size > 0 ? cBull : strategy.position_size < 0 ? cBear : dim)
+    f_cell(0, 5, "Entry · SL · TGT", fg)
+    f_cell(1, 5, inPos ? f_px(strategy.position_avg_price) + " · " + f_px(slPx) + " · " + f_px(tpPx) : "—", fg)
+    f_cell(0, 6, "Open P&L", fg)
+    f_cell(1, 6, inPos ? str.tostring(strategy.openprofit, "#,##0.00") : "—", strategy.openprofit >= 0 ? cBull : cBear)
+
+    f_cell(0, 7, "Exits", fg)
+    f_cell(1, 7, "✓ " + str.tostring(nTarget) + " target · ✗ " + str.tostring(nStop) + " SL · " + str.tostring(nOther) + " BE/EOD/cross", fg)
+    winRate = strategy.closedtrades > 0 ? strategy.wintrades * 100.0 / strategy.closedtrades : na
+    f_cell(0, 8, "Win rate", fg)
+    f_cell(1, 8, na(winRate) ? "—" : str.tostring(winRate, "#.0") + "% of " + str.tostring(strategy.closedtrades) + " trades", fg)
+    pf = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    f_cell(0, 9, "Net P&L · PF", fg)
+    f_cell(1, 9, str.tostring(strategy.netprofit, "#,##0") + " · PF " + (na(pf) ? "—" : str.tostring(pf, "#.00")), strategy.netprofit >= 0 ? cBull : cBear)

@@ -70,6 +70,18 @@ public class LiveChartController {
         return "live/chart";
     }
 
+    /** Instrument picker for the React chart page: enabled bias instruments. */
+    @GetMapping("/api/live/chart/instruments")
+    @ResponseBody
+    public List<Map<String, String>> chartInstruments() {
+        return instrumentService.listEnabled().stream()
+                .map(i -> Map.of(
+                        "symbolToken", String.valueOf(i.getSymbolToken()),
+                        "symbol",      String.valueOf(i.getSymbol()),
+                        "exchange",    i.getExchange() == null ? "NSE" : i.getExchange()))
+                .toList();
+    }
+
     // ---------- JSON candles for the chart to bootstrap ----------
 
     /**

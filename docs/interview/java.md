@@ -1,6 +1,74 @@
 # Java Interview Notes
 
+## Index
+
+### [1. Collections — HashMap Internals](#section-1-collections--hashmap-internals)
+- [Q1: Why does HashMap allow null, but ConcurrentHashMap doesn't?](#q1-why-does-hashmap-allow-null-but-concurrenthashmap-doesnt)
+- [Q2: How HashMap Works Internally in Java? (with role of `equals()` and `hashCode()`)](#q2-how-hashmap-works-internally-in-java-with-role-of-equals-and-hashcode)
+- [Q3: Why does HashMap convert a bucket from linked list to red-black tree at 8 entries? (treeification)](#q3-why-does-hashmap-convert-a-bucket-from-linked-list-to-red-black-tree-at-8-entries-treeification)
+- [Q4: Why is HashMap's default capacity 16 and load factor 0.75?](#q4-why-is-hashmaps-default-capacity-16-and-load-factor-075)
+- [Q5: Why does HashMap resize at `capacity * loadFactor` instead of when it's full?](#q5-why-does-hashmap-resize-at-capacity--loadfactor-instead-of-when-its-full)
+- [Q6: Why does HashMap require capacity to be a power of 2?](#q6-why-does-hashmap-require-capacity-to-be-a-power-of-2)
+- [Q7: Why does HashMap rehash the hashcode using `(h = key.hashCode()) ^ (h >>> 16)`?](#q7-why-does-hashmap-rehash-the-hashcode-using-h--keyhashcode--h--16)
+
+### [2. Collections — Iterators, Contracts & Usage](#section-2-collections--iterators-contracts--usage)
+- [Q8: Why is `Iterator.remove()` allowed but `Collection.remove()` during iteration is not?](#q8-why-is-iteratorremove-allowed-but-collectionremove-during-iteration-is-not)
+- [Q9: Why does `equals()` require `hashCode()` to be overridden, but the compiler doesn't enforce it?](#q9-why-does-equals-require-hashcode-to-be-overridden-but-the-compiler-doesnt-enforce-it)
+- [Q10: How many different ways to use HashMap, and why is it so useful in coding & data structures?](#q10-how-many-different-ways-to-use-hashmap-and-why-is-it-so-useful-in-coding--data-structures)
+
+### [3. Core Java — String & Wrapper Classes](#section-3-core-java--string--wrapper-classes)
+- [Q11: Why does `String` have to be immutable — what breaks if it isn't?](#q11-why-does-string-have-to-be-immutable--what-breaks-if-it-isnt)
+- [Q12: Why is `Integer` cached from -128 to 127 but not beyond?](#q12-why-is-integer-cached-from--128-to-127-but-not-beyond)
+
+### [4. Multithreading & Concurrency](#section-4-multithreading--concurrency)
+- [Q13: Why is `volatile` not enough for `count++` but works for a flag?](#q13-why-is-volatile-not-enough-for-count-but-works-for-a-flag)
+- [Q14: Why does Java 7's HashMap have an infinite-loop bug under concurrent resizing, but Java 8 doesn't?](#q14-why-does-java-7s-hashmap-have-an-infinite-loop-bug-under-concurrent-resizing-but-java-8-doesnt)
+- [Q15: Why does `synchronized` need happens-before, and why isn't `volatile` sufficient for mutual exclusion?](#q15-why-does-synchronized-need-happens-before-and-why-isnt-volatile-sufficient-for-mutual-exclusion)
+- [Q16: What is `CompletableFuture`, and how is it different from `Future`?](#q16-what-is-completablefuture-and-how-is-it-different-from-future)
+- [Q17: `thenApply` vs `thenCompose` vs `thenCombine` (and `thenAccept` / `thenRun`)](#q17-thenapply-vs-thencompose-vs-thencombine-and-thenaccept--thenrun)
+- [Q18: How do you run many tasks in parallel and wait for all (or the first) of them? (`allOf` / `anyOf`)](#q18-how-do-you-run-many-tasks-in-parallel-and-wait-for-all-or-the-first-of-them-allof--anyof)
+- [Q19: How does exception handling work in `CompletableFuture`? (`exceptionally`, `handle`, `whenComplete`)](#q19-how-does-exception-handling-work-in-completablefuture-exceptionally-handle-whencomplete)
+- [Q20: Which thread pool does `CompletableFuture` use, and how do you handle timeouts?](#q20-which-thread-pool-does-completablefuture-use-and-how-do-you-handle-timeouts)
+
+### [5. Java Memory Model (JMM) & CPU-Level Concurrency](#section-5-java-memory-model-jmm--cpu-level-concurrency)
+- [Q21: Explain the Java Memory Model (JMM) — what does "happens-before" actually guarantee at the CPU level?](#q21-explain-the-java-memory-model-jmm--what-does-happens-before-actually-guarantee-at-the-cpu-level)
+- [Q22: Why does `final` field initialization have special JMM guarantees?](#q22-why-does-final-field-initialization-have-special-jmm-guarantees)
+- [Q23: What is false sharing and how does `@Contended` fix it?](#q23-what-is-false-sharing-and-how-does-contended-fix-it)
+
+### [6. JVM Internals — Class Loading, Memory Areas, JIT](#section-6-jvm-internals--class-loading-memory-areas-jit)
+- [Q24: What happens step-by-step when JVM loads a class?](#q24-what-happens-step-by-step-when-jvm-loads-a-class)
+- [Q25: Explain the difference between Heap, Stack, Metaspace, PermGen, and Code Cache](#q25-explain-the-difference-between-heap-stack-metaspace-permgen-and-code-cache)
+- [Q26: Why did Java 8 replace PermGen with Metaspace?](#q26-why-did-java-8-replace-permgen-with-metaspace)
+- [Q27: How does the JIT compiler decide when to compile a method?](#q27-how-does-the-jit-compiler-decide-when-to-compile-a-method)
+- [Q28: What is escape analysis and how does it enable stack allocation of objects?](#q28-what-is-escape-analysis-and-how-does-it-enable-stack-allocation-of-objects)
+
+### [7. Garbage Collection & Memory Troubleshooting](#section-7-garbage-collection--memory-troubleshooting)
+- [Q29: Compare Serial, Parallel, CMS, G1, ZGC, Shenandoah — when would you choose each?](#q29-compare-serial-parallel-cms-g1-zgc-shenandoah--when-would-you-choose-each)
+- [Q30: What is the generational hypothesis and why does it work?](#q30-what-is-the-generational-hypothesis-and-why-does-it-work)
+- [Q31: Walk through a minor GC and a major GC step-by-step](#q31-walk-through-a-minor-gc-and-a-major-gc-step-by-step)
+- [Q32: What are GC roots?](#q32-what-are-gc-roots)
+- [Q33: How does G1's Remembered Set (RSet) enable region-based collection?](#q33-how-does-g1s-remembered-set-rset-enable-region-based-collection)
+- [Q34: SoftReference vs WeakReference vs PhantomReference — with real use cases](#q34-softreference-vs-weakreference-vs-phantomreference--with-real-use-cases)
+- [Q35: How would you diagnose a memory leak in a production JVM?](#q35-how-would-you-diagnose-a-memory-leak-in-a-production-jvm)
+- [Q36: What is a "stop-the-world" pause and how do concurrent GCs minimize it?](#q36-what-is-a-stop-the-world-pause-and-how-do-concurrent-gcs-minimize-it)
+
+### [8. Streams & Functional Programming](#section-8-streams--functional-programming)
+- [Q37: What is a Stream? Intermediate vs terminal operations, and why are streams lazy?](#q37-what-is-a-stream-intermediate-vs-terminal-operations-and-why-are-streams-lazy)
+- [Q38: How does a stream pipeline execute internally? (vertical vs horizontal processing)](#q38-how-does-a-stream-pipeline-execute-internally-vertical-vs-horizontal-processing)
+- [Q39: What is the difference between `map` and `flatMap`?](#q39-what-is-the-difference-between-map-and-flatmap)
+- [Q40: Explain the important `Collectors`: `groupingBy`, `partitioningBy`, `toMap`, `joining`](#q40-explain-the-important-collectors-groupingby-partitioningby-tomap-joining)
+- [Q41: What is the difference between `stream()` and `parallelStream()`?](#q41-what-is-the-difference-between-stream-and-parallelstream)
+- [Q42: How do parallel streams work internally?](#q42-how-do-parallel-streams-work-internally)
+- [Q43: When should you use parallel streams, and what are the common mistakes?](#q43-when-should-you-use-parallel-streams-and-what-are-the-common-mistakes)
+- [Q44: Why can't a stream be reused? How is a Stream different from a Collection?](#q44-why-cant-a-stream-be-reused-how-is-a-stream-different-from-a-collection)
+- [Q45: What is `Optional`, and how should (and shouldn't) you use it?](#q45-what-is-optional-and-how-should-and-shouldnt-you-use-it)
+- [Q46: What are functional interfaces, lambdas, and method references?](#q46-what-are-functional-interfaces-lambdas-and-method-references)
+- [Q47: `reduce` vs `collect`, and stateless vs stateful operations](#q47-reduce-vs-collect-and-stateless-vs-stateful-operations)
+- [Q48: Common stream coding questions (practice set)](#q48-common-stream-coding-questions-practice-set)
+
 ---
+
+# Section 1: Collections — HashMap Internals
 
 ## Q1: Why does HashMap allow null, but ConcurrentHashMap doesn't?
 
@@ -426,8 +494,6 @@ Before treeification:               After treeification:
 
 ---
 
-# Section: Collections Internals — Design Choices
-
 ## Q3: Why does HashMap convert a bucket from linked list to red-black tree at 8 entries? (treeification)
 
 ### Short answer
@@ -605,333 +671,9 @@ This is called a **hash "spreader"** or **"perturbation"** function. Java 7 used
 
 ---
 
-# Section: Deep Concurrency-Model Questions
+# Section 2: Collections — Iterators, Contracts & Usage
 
-## Q8: Why is `volatile` not enough for `count++` but works for a flag?
-
-### Short answer
-`volatile` guarantees **visibility** but not **atomicity**. A flag write (`flag = true`) is a single atomic operation. But `count++` is actually **three operations** (read → modify → write), and another thread can slip in between them.
-
-### The problem: `count++` is not atomic
-```java
-volatile int count = 0;
-
-// count++ compiles to:
-int temp = count;   // 1. READ (load from main memory)
-temp = temp + 1;    // 2. MODIFY (in register)
-count = temp;       // 3. WRITE (store to main memory)
-```
-
-Two threads running `count++` concurrently:
-```
-Thread A: reads count = 5
-Thread B: reads count = 5     ← reads BEFORE A writes back
-Thread A: writes count = 6
-Thread B: writes count = 6    ← lost update! should be 7
-```
-
-`volatile` doesn't help here because it only guarantees each **individual read** and **write** is visible to other threads — it does NOT guarantee the read-modify-write happens without interruption.
-
-### Why it works for a flag
-```java
-volatile boolean shutdown = false;
-
-// Thread A:
-shutdown = true;      // single atomic write
-
-// Thread B:
-while (!shutdown) {   // single atomic read
-    doWork();
-}
-```
-There's no read-modify-write. Just a write on one side and a read on the other. `volatile` guarantees Thread B sees Thread A's write **immediately** (no CPU cache staleness). That's all you need.
-
-### The fix for `count++`
-Use one of:
-- `AtomicInteger` — uses CAS (compare-and-swap) hardware instruction for lock-free atomicity.
-- `synchronized` — mutual exclusion around the increment.
-- `LongAdder` (Java 8+) — better for high contention, uses striped counters.
-
-```java
-AtomicInteger count = new AtomicInteger(0);
-count.incrementAndGet();  // atomic — safe from concurrent threads
-```
-
-### Interview-worthy nuance
-**Rule of thumb**: `volatile` is safe when:
-- One thread writes, others read (single-writer pattern), OR
-- The variable is set to a **new value that doesn't depend on the old value** (e.g., `flag = true`, `config = newConfig`).
-
-Any operation of the form `x = f(x)` — including `++`, `--`, `+=`, `x = x * 2` — needs stronger guarantees than `volatile`.
-
----
-
-## Q9: Why does `String` have to be immutable — what breaks if it isn't?
-
-### Short answer
-Immutability enables **security, hashcode caching, string interning, and thread safety** — all in one design choice. Making `String` mutable would break the entire Java security model and much of the standard library.
-
-### Reason 1: Security
-Consider file I/O:
-```java
-void openFile(String path) {
-    securityManager.checkRead(path);  // validate path
-    // ... TOCTOU vulnerability if String is mutable!
-    fileSystem.open(path);            // could open a DIFFERENT file
-}
-```
-If `String` were mutable, a malicious thread could change `path` between the security check and the actual file open (**Time-Of-Check to Time-Of-Use** attack). Same problem applies to class loading, reflection, URLs, SQL queries, etc.
-
-### Reason 2: Hashcode caching
-`String.hashCode()` is called constantly (every `HashMap` lookup on a String key). Since strings are immutable, the hash can be **computed once and cached**:
-```java
-public final class String {
-    private int hash;  // cached, computed lazily
-
-    public int hashCode() {
-        int h = hash;
-        if (h == 0 && value.length > 0) {
-            h = ... compute ...;
-            hash = h;
-        }
-        return h;
-    }
-}
-```
-If `String` were mutable, the cached hash would be wrong after any modification — breaking every `HashMap<String, ?>`.
-
-### Reason 3: String pool / interning
-Java maintains a **string pool** in the heap:
-```java
-String a = "hello";
-String b = "hello";
-a == b;  // true — both point to the same pooled instance
-```
-This saves massive memory (all string literals in your codebase are deduplicated). It only works because strings are immutable — if you could change `a`, you'd accidentally change `b` too.
-
-### Reason 4: Thread safety (for free)
-Immutable objects are **inherently thread-safe** — no synchronization needed. You can pass a `String` across threads without any locking. This is huge for a type used everywhere.
-
-### Reason 5: `HashMap` keys stay valid
-A `HashMap`'s bucket location depends on the key's hashcode. If a key were mutable and someone changed it after insertion:
-```java
-Map<StringBuilder, String> map = new HashMap<>();
-StringBuilder key = new StringBuilder("foo");
-map.put(key, "value");
-key.append("bar");         // key is now "foobar"
-map.get(key);              // returns null — key hashes to a different bucket now!
-```
-This is exactly the bug you'd hit if `String` were mutable. Immutability makes `String` a safe map key.
-
-### Interview-worthy nuance
-`String` is `final` for the same reason. If you could subclass it and override behavior, all the guarantees above collapse. This is why `String.substring()` in Java 7+ copies the char array (in Java 6 it shared the array — leading to memory leaks).
-
----
-
-## Q10: Why is `Integer` cached from -128 to 127 but not beyond?
-
-### Short answer
-Because **small integers are used far more often than large ones**, and caching them saves memory and improves performance. The range -128 to 127 covers the vast majority of real-world use cases while keeping cache size bounded.
-
-### The mechanics
-```java
-Integer a = 127;
-Integer b = 127;
-a == b;         // true — both refer to the cached instance
-
-Integer c = 128;
-Integer d = 128;
-c == d;         // false — new objects, different references
-```
-
-This happens because of **autoboxing**, which calls `Integer.valueOf(int)`:
-```java
-public static Integer valueOf(int i) {
-    if (i >= IntegerCache.low && i <= IntegerCache.high)
-        return IntegerCache.cache[i + (-IntegerCache.low)];
-    return new Integer(i);
-}
-```
-
-The cache is a pre-populated `Integer[]` array covering -128 to 127 (256 values).
-
-### Why -128 to 127 specifically?
-- It's the **range of a signed byte** — a natural boundary in Java.
-- **Loop counters, indexes, small IDs, HTTP status codes, ports below 128, boolean-like flags** — the vast majority of integer values in real code fall in this range.
-- 256 pre-allocated `Integer` objects = ~4KB. Cheap.
-
-### Why not cache more?
-- **Memory cost scales linearly** — caching -32768 to 32767 would be 256KB of preloaded objects, most never used.
-- **Diminishing returns** — beyond ±128, the hit rate drops off sharply.
-- The upper bound is **configurable** via `-Djava.lang.Integer.IntegerCache.high=N` (rarely used, but exists for tuning).
-
-### The classic bug this causes
-```java
-Integer x = 200;
-Integer y = 200;
-if (x == y) { ... }        // FALSE — reference comparison on non-cached Integers
-if (x.equals(y)) { ... }   // TRUE — value comparison
-
-Integer x = 100;
-Integer y = 100;
-if (x == y) { ... }        // TRUE — both from cache
-```
-**Never use `==` to compare boxed integers.** Always use `.equals()` or unbox to `int`. This is one of the most common interview gotchas.
-
-### Interview-worthy nuance
-Other wrapper types have similar caches:
-- `Boolean`: `TRUE` and `FALSE` (2 cached instances)
-- `Byte`: entire range (-128 to 127) cached
-- `Short`, `Long`: -128 to 127 cached
-- `Character`: 0 to 127 (ASCII range) cached
-- `Float`, `Double`: **no cache** (floating-point equality is unreliable anyway)
-
----
-
-## Q11: Why does Java 7's HashMap have an infinite-loop bug under concurrent resizing, but Java 8 doesn't?
-
-### Short answer
-Java 7 resized buckets using **head insertion** (reverses the list), which can create a **cycle** if two threads resize simultaneously. Java 8 switched to **tail insertion** (preserves order), which eliminates the cycle — though `HashMap` is still not thread-safe.
-
-### The Java 7 bug
-During resize, each bucket's linked list is split into two new buckets (based on the new higher bit of the hash). Java 7's `transfer()` method walked the old list and **prepended** each node to the new list:
-
-```java
-// Java 7 pseudocode
-void transfer(Entry[] newTable) {
-    for (Entry e : oldTable) {
-        while (e != null) {
-            Entry next = e.next;
-            int newIndex = hash(e.key) & (newTable.length - 1);
-            e.next = newTable[newIndex];   // PREPEND
-            newTable[newIndex] = e;
-            e = next;
-        }
-    }
-}
-```
-
-If two threads run this at the same time on the same map, the `e.next` reassignments race. One thread can see a half-updated list where node A points to node B and node B points back to node A → **cycle**.
-
-Later, any `get()` traversing that bucket **loops forever**, pinning a CPU core at 100%. This was a famous production bug — some companies got paged for it.
-
-### The Java 8 fix
-Java 8 rewrote resize to use **tail insertion**, preserving the original order:
-
-```java
-// Java 8 pseudocode
-Node loHead = null, loTail = null;  // stays in same bucket
-Node hiHead = null, hiTail = null;  // moves to bucket + oldCap
-do {
-    Node next = e.next;
-    if ((e.hash & oldCap) == 0) {
-        if (loTail == null) loHead = e;
-        else loTail.next = e;
-        loTail = e;
-    } else {
-        if (hiTail == null) hiHead = e;
-        else hiTail.next = e;
-        hiTail = e;
-    }
-} while ((e = next) != null);
-```
-
-Because nodes are always appended in the same order they appeared, no cycle can form even under concurrent resize.
-
-### But is Java 8 HashMap thread-safe now?
-**No.** You can still lose data (last-write-wins on `put`), corrupt the size counter, or get inconsistent reads. The Java 8 change only fixed the infinite loop — you still need `ConcurrentHashMap` for concurrent use.
-
-### Interview-worthy nuance
-This is a great "why is `HashMap` not thread-safe?" follow-up question. The answer isn't "it might return wrong data" (any map might under contention) — it's "in Java 7, it could burn a CPU core forever, and even in Java 8 it can corrupt internal state."
-
----
-
-## Q12: Why does `synchronized` need happens-before, and why isn't `volatile` sufficient for mutual exclusion?
-
-### Short answer
-`volatile` provides **visibility** (memory ordering) but not **atomicity across multiple statements** or **mutual exclusion**. `synchronized` provides both — plus happens-before, which is the memory model contract that guarantees one thread sees another's changes.
-
-### What `volatile` gives you
-- Every read of a `volatile` variable sees the **latest write** from any thread (no CPU cache staleness).
-- Reads/writes to `volatile` variables are **not reordered** by the compiler/CPU with respect to other memory operations.
-
-That's it. It's a **memory-ordering primitive**, not a locking primitive.
-
-### What `volatile` does NOT give you
-1. **Mutual exclusion** — two threads can still be inside a "critical section" at the same time.
-2. **Atomicity across multiple statements** — see Q8, `count++` example.
-3. **Bundled visibility of related state** — see below.
-
-### The critical section problem
-```java
-class BankAccount {
-    volatile int balance;
-
-    void withdraw(int amount) {
-        if (balance >= amount) {    // Thread A: checks balance = 100, amount = 80
-            balance -= amount;      // Thread B: also checks 100, also withdraws 80
-        }                           // Result: balance = -60 (overdraft!)
-    }
-}
-```
-`volatile` doesn't stop Thread B from reading `balance` between Thread A's check and update. You need **exclusive access** to the critical section — that's what `synchronized` provides.
-
-### What `synchronized` gives you (in addition to volatile-like guarantees)
-1. **Mutual exclusion**: only one thread inside the block at a time.
-2. **Happens-before**: everything a thread did **before releasing** a lock is visible to the next thread that **acquires** it — even for non-volatile fields.
-3. **Atomic composition**: multiple reads/writes together become a single atomic operation from other threads' perspective.
-
-### Happens-before, concretely
-```java
-class Counter {
-    int count;      // NOT volatile
-    boolean ready;  // NOT volatile
-
-    synchronized void update() {
-        count = 42;
-        ready = true;
-    }
-
-    synchronized int read() {
-        if (ready) return count;   // guaranteed to see 42 if ready is true
-        return -1;
-    }
-}
-```
-Even though neither field is `volatile`, `synchronized` guarantees that **all writes** inside `update()` are visible to any thread that later enters `read()`. This is the **happens-before edge** established by lock release → lock acquire.
-
-Without happens-before, Thread B might see `ready = true` but `count = 0` (uninitialized) due to CPU reordering or cache staleness.
-
-### Why not just make everything volatile?
-Because volatile only gives you happens-before **on that single variable**. To coordinate multiple fields you'd need a locking protocol anyway, and you still couldn't do compound operations atomically.
-
-### Interview-worthy nuance
-The classic **double-checked locking** bug demonstrates why `volatile` matters alongside `synchronized`:
-```java
-class Singleton {
-    private static Singleton instance;  // BROKEN without volatile!
-
-    public static Singleton getInstance() {
-        if (instance == null) {
-            synchronized (Singleton.class) {
-                if (instance == null) {
-                    instance = new Singleton();  // not atomic!
-                }
-            }
-        }
-        return instance;
-    }
-}
-```
-Without `volatile`, a thread outside the `synchronized` block might see a **non-null but partially-constructed** `instance`. Fix: `private static volatile Singleton instance;`
-
-This shows the two primitives are **complementary**: `volatile` for lock-free visibility, `synchronized` for exclusion + happens-before.
-
----
-
-# Section: Iterator & Contract Questions
-
-## Q13: Why is `Iterator.remove()` allowed but `Collection.remove()` during iteration is not?
+## Q8: Why is `Iterator.remove()` allowed but `Collection.remove()` during iteration is not?
 
 ### Short answer
 Because `Iterator.remove()` **knows the iterator's internal state** and updates it in sync with the removal. `Collection.remove()` doesn't — it silently invalidates the iterator, so the JDK detects this and throws `ConcurrentModificationException` (CME) to prevent silent data corruption.
@@ -1008,7 +750,7 @@ List<String> filtered = list.stream()
 
 ---
 
-## Q14: Why does `equals()` require `hashCode()` to be overridden, but the compiler doesn't enforce it?
+## Q9: Why does `equals()` require `hashCode()` to be overridden, but the compiler doesn't enforce it?
 
 ### Short answer
 Because `equals()` and `hashCode()` **must obey a contract together** — but the contract is a **runtime semantic requirement**, not a syntactic one. The compiler can only enforce syntax; it can't verify "if two objects are `equals`, they produce the same hashcode."
@@ -1075,7 +817,7 @@ set.add(p);
 p.x = 999;                   // mutated after adding to set
 set.contains(p);             // may return FALSE — p hashes to different bucket now
 ```
-Fix: don't mutate objects used as map/set keys. Or make them **immutable** (Q9's whole point).
+Fix: don't mutate objects used as map/set keys. Or make them **immutable** (Q11's whole point).
 
 **Inheritance problem:**
 ```java
@@ -1090,6 +832,23 @@ cp.equals(p);   // false (ColorPoint also checks color) — asymmetric!
 ```
 This is why **Effective Java Item 10** recommends: prefer composition over inheritance for value types, or use `getClass() == other.getClass()` instead of `instanceof` in `equals()`.
 
+### Which collections use `hashCode()` and `equals()`?
+| Collection | Uses `hashCode()`? | Uses `equals()`? |
+|---|---|---|
+| `HashSet` | Yes | Yes |
+| `HashMap` | Yes | Yes |
+| `LinkedHashSet` | Yes | Yes |
+| `LinkedHashMap` | Yes | Yes |
+| `Hashtable` | Yes | Yes |
+| `ArrayList` | No | Yes (for `contains` / `remove(Object)`) |
+| `LinkedList` | No | Yes (for `contains` / `remove(Object)`) |
+| `TreeSet` | No | No: uses `Comparator` / `Comparable` |
+| `TreeMap` | No | No: uses `Comparator` / `Comparable` |
+
+- **Hash-based** collections use `hashCode()` to find the bucket, then `equals()` to find the exact key inside it. Overriding only `equals()` breaks them.
+- **List** collections never hash. `contains`, `indexOf` and `remove(Object)` walk the list and call `equals()` on each element, which is O(n).
+- **Tree-based** collections ignore both methods. Two elements are treated as the same when `compareTo()` (or `compare()`) returns `0`. If `compareTo` is not consistent with `equals`, a `TreeSet` and a `HashSet` can disagree about duplicates. Example: `new BigDecimal("1.0")` and `new BigDecimal("1.00")` are **not** equal by `equals()`, but `compareTo()` returns `0`, so a `HashSet` keeps both and a `TreeSet` keeps one.
+
 ### Interview-worthy nuance
 - The `Object.hashCode()` default returns an int derived from the object's **identity** (memory address on some JVMs, a stable per-instance value on others). This is why unrelated instances get different hashes even when logically "equal."
 - `equals()` also has a contract with 5 rules: **reflexive, symmetric, transitive, consistent, non-null**. `x.equals(null)` must return `false` (not throw NPE).
@@ -1097,9 +856,7 @@ This is why **Effective Java Item 10** recommends: prefer composition over inher
 
 ---
 
-# Section: HashMap in Practice — Usage Patterns
-
-## Q15: How many different ways to use HashMap, and why is it so useful in coding & data structures?
+## Q10: How many different ways to use HashMap, and why is it so useful in coding & data structures?
 
 ### Part A: Different Ways to Use `HashMap` (API-level)
 
@@ -1408,306 +1165,582 @@ Many higher-level structures are **built on top of HashMap**:
 
 ---
 
-# Section: JVM Internals & Memory Model
+# Section 3: Core Java — String & Wrapper Classes
 
-## Q16: What happens step-by-step when JVM loads a class?
+## Q11: Why does `String` have to be immutable — what breaks if it isn't?
 
 ### Short answer
-Class loading is a **3-phase, 6-step** process: **Loading → Linking (Verification → Preparation → Resolution) → Initialization**. Each phase can be lazy — the JVM only initializes a class when it's *actively used*.
+Immutability enables **security, hashcode caching, string interning, and thread safety** — all in one design choice. Making `String` mutable would break the entire Java security model and much of the standard library.
 
-### The 6 steps in detail
-
-```
-   1. LOADING
-        │  Read .class bytes from source (disk, JAR, network, dynamic gen).
-        │  ClassLoader delegation: bootstrap → platform → application → custom.
-        │  Creates a Class<?> object in the heap; metadata goes to Metaspace.
-        ▼
-   2. LINKING - VERIFICATION
-        │  Validate bytecode structure: valid opcodes, stack integrity,
-        │  no illegal type conversions, final classes not subclassed, etc.
-        │  Prevents malicious/corrupt bytecode from crashing the JVM.
-        ▼
-   3. LINKING - PREPARATION
-        │  Allocate memory for static fields, set them to DEFAULT values.
-        │  int → 0, boolean → false, Object → null.
-        │  Note: static final constants get their real value only in Initialization.
-        ▼
-   4. LINKING - RESOLUTION
-        │  Convert symbolic references (like "java/lang/String") into
-        │  direct references (memory pointers). Can be lazy.
-        ▼
-   5. INITIALIZATION
-        │  Run <clinit>() — the compiler-generated static initializer.
-        │  Executes static blocks and static field assignments in source order.
-        │  Triggered by: `new`, static field access, static method call,
-        │  reflection, subclass init, Class.forName().
-        ▼
-   6. USING
-        │  Class is now fully ready. Instances can be created.
-        ▼
-   7. UNLOADING (optional)
-        │  If ClassLoader becomes unreachable, the loaded class can be GC'd.
-        │  Bootstrap classes are never unloaded.
-```
-
-### Concrete example
+### Reason 1: Security
+Consider file I/O:
 ```java
-class Foo {
-    static int x = 10;              // Preparation: x=0, Initialization: x=10
-    static final int Y = 42;        // Compile-time constant — inlined!
-    static { System.out.println("clinit runs"); }
+void openFile(String path) {
+    securityManager.checkRead(path);  // validate path
+    // ... TOCTOU vulnerability if String is mutable!
+    fileSystem.open(path);            // could open a DIFFERENT file
 }
-
-// Nothing loaded yet
-Class.forName("Foo");   // triggers Loading → Linking → Initialization → prints "clinit runs"
-Foo.Y;                  // does NOT trigger init — Y was inlined at compile time
 ```
+If `String` were mutable, a malicious thread could change `path` between the security check and the actual file open (**Time-Of-Check to Time-Of-Use** attack). Same problem applies to class loading, reflection, URLs, SQL queries, etc.
+
+### Reason 2: Hashcode caching
+`String.hashCode()` is called constantly (every `HashMap` lookup on a String key). Since strings are immutable, the hash can be **computed once and cached**:
+```java
+public final class String {
+    private int hash;  // cached, computed lazily
+
+    public int hashCode() {
+        int h = hash;
+        if (h == 0 && value.length > 0) {
+            h = ... compute ...;
+            hash = h;
+        }
+        return h;
+    }
+}
+```
+If `String` were mutable, the cached hash would be wrong after any modification — breaking every `HashMap<String, ?>`.
+
+### Reason 3: String pool / interning
+Java maintains a **string pool** in the heap:
+```java
+String a = "hello";
+String b = "hello";
+a == b;  // true — both point to the same pooled instance
+```
+This saves massive memory (all string literals in your codebase are deduplicated). It only works because strings are immutable — if you could change `a`, you'd accidentally change `b` too.
+
+### Reason 4: Thread safety (for free)
+Immutable objects are **inherently thread-safe** — no synchronization needed. You can pass a `String` across threads without any locking. This is huge for a type used everywhere.
+
+### Reason 5: `HashMap` keys stay valid
+A `HashMap`'s bucket location depends on the key's hashcode. If a key were mutable and someone changed it after insertion:
+```java
+Map<StringBuilder, String> map = new HashMap<>();
+StringBuilder key = new StringBuilder("foo");
+map.put(key, "value");
+key.append("bar");         // key is now "foobar"
+map.get(key);              // returns null — key hashes to a different bucket now!
+```
+This is exactly the bug you'd hit if `String` were mutable. Immutability makes `String` a safe map key.
 
 ### Interview-worthy nuance
-- **Class loaders are hierarchical** with **parent delegation**: child asks parent first, only loads itself if parent fails. This prevents `java.lang.String` from being replaced by a malicious classloader.
-- **`static final` primitives and String literals** are **compile-time constants** — the compiler inlines them into calling classes. Accessing them does NOT trigger initialization of the declaring class.
-- Two classes are **only "the same" if loaded by the same classloader**. Same `.class` file loaded by two classloaders → two different `Class` objects, `instanceof` fails between them. This is the root of many "ClassCastException: Foo cannot be cast to Foo" bugs.
+`String` is `final` for the same reason. If you could subclass it and override behavior, all the guarantees above collapse. This is why `String.substring()` in Java 7+ copies the char array (in Java 6 it shared the array — leading to memory leaks).
 
 ---
 
-## Q17: Explain the difference between Heap, Stack, Metaspace, PermGen, and Code Cache
+## Q12: Why is `Integer` cached from -128 to 127 but not beyond?
 
 ### Short answer
-JVM memory is split into regions with **different lifetimes and access patterns**:
-- **Heap** — object instances (shared, GC-managed)
-- **Stack** — method frames, locals, return addresses (per-thread, no GC)
-- **Metaspace** — class metadata (native memory, since Java 8)
-- **PermGen** — legacy pre-Java-8 equivalent of Metaspace (heap-based)
-- **Code Cache** — JIT-compiled native code
+Because **small integers are used far more often than large ones**, and caching them saves memory and improves performance. The range -128 to 127 covers the vast majority of real-world use cases while keeping cache size bounded.
 
-### Visual layout
+### The mechanics
+```java
+Integer a = 127;
+Integer b = 127;
+a == b;         // true — both refer to the cached instance
 
-```
-   ┌─────────────────────────── JVM Memory ────────────────────────────┐
-   │                                                                    │
-   │  ┌─────────────── HEAP ────────────────┐  (shared across threads) │
-   │  │                                     │                          │
-   │  │  ┌── Young Gen ──┐  ┌── Old Gen ─┐  │  ← all `new` objects    │
-   │  │  │ Eden │ S0 │S1 │  │            │  │    live here             │
-   │  │  └───────────────┘  └────────────┘  │                          │
-   │  └─────────────────────────────────────┘                          │
-   │                                                                    │
-   │  ┌── Thread 1 Stack ──┐  ┌── Thread 2 Stack ──┐   (per-thread)   │
-   │  │ frame: main()      │  │ frame: run()       │                  │
-   │  │  - local vars      │  │  - local vars      │                  │
-   │  │  - operand stack   │  │  - operand stack   │                  │
-   │  │  - return address  │  │  - return address  │                  │
-   │  └────────────────────┘  └────────────────────┘                  │
-   │                                                                    │
-   │  ┌── Metaspace ──┐    ┌── Code Cache ──┐    ┌── PC Reg ──┐        │
-   │  │ Class metadata│    │  JIT-compiled  │    │ per-thread │        │
-   │  │ Method info   │    │  native code   │    │ instr ptr  │        │
-   │  │ String pool*  │    └────────────────┘    └────────────┘        │
-   │  └───────────────┘                                                 │
-   │  (*string pool moved to heap in Java 7)                            │
-   └────────────────────────────────────────────────────────────────────┘
+Integer c = 128;
+Integer d = 128;
+c == d;         // false — new objects, different references
 ```
 
-### Where each thing lives
+This happens because of **autoboxing**, which calls `Integer.valueOf(int)`:
+```java
+public static Integer valueOf(int i) {
+    if (i >= IntegerCache.low && i <= IntegerCache.high)
+        return IntegerCache.cache[i + (-IntegerCache.low)];
+    return new Integer(i);
+}
+```
 
-| Data | Location | Lifetime |
+The cache is a pre-populated `Integer[]` array covering -128 to 127 (256 values).
+
+### Why -128 to 127 specifically?
+- It's the **range of a signed byte** — a natural boundary in Java.
+- **Loop counters, indexes, small IDs, HTTP status codes, ports below 128, boolean-like flags** — the vast majority of integer values in real code fall in this range.
+- 256 pre-allocated `Integer` objects = ~4KB. Cheap.
+
+### Why not cache more?
+- **Memory cost scales linearly** — caching -32768 to 32767 would be 256KB of preloaded objects, most never used.
+- **Diminishing returns** — beyond ±128, the hit rate drops off sharply.
+- The upper bound is **configurable** via `-Djava.lang.Integer.IntegerCache.high=N` (rarely used, but exists for tuning).
+
+### The classic bug this causes
+```java
+Integer x = 200;
+Integer y = 200;
+if (x == y) { ... }        // FALSE — reference comparison on non-cached Integers
+if (x.equals(y)) { ... }   // TRUE — value comparison
+
+Integer x = 100;
+Integer y = 100;
+if (x == y) { ... }        // TRUE — both from cache
+```
+**Never use `==` to compare boxed integers.** Always use `.equals()` or unbox to `int`. This is one of the most common interview gotchas.
+
+### Interview-worthy nuance
+Other wrapper types have similar caches:
+- `Boolean`: `TRUE` and `FALSE` (2 cached instances)
+- `Byte`: entire range (-128 to 127) cached
+- `Short`, `Long`: -128 to 127 cached
+- `Character`: 0 to 127 (ASCII range) cached
+- `Float`, `Double`: **no cache** (floating-point equality is unreliable anyway)
+
+---
+
+# Section 4: Multithreading & Concurrency
+
+## Q13: Why is `volatile` not enough for `count++` but works for a flag?
+
+### Short answer
+`volatile` guarantees **visibility** but not **atomicity**. A flag write (`flag = true`) is a single atomic operation. But `count++` is actually **three operations** (read → modify → write), and another thread can slip in between them.
+
+### The problem: `count++` is not atomic
+```java
+volatile int count = 0;
+
+// count++ compiles to:
+int temp = count;   // 1. READ (load from main memory)
+temp = temp + 1;    // 2. MODIFY (in register)
+count = temp;       // 3. WRITE (store to main memory)
+```
+
+Two threads running `count++` concurrently:
+```
+Thread A: reads count = 5
+Thread B: reads count = 5     ← reads BEFORE A writes back
+Thread A: writes count = 6
+Thread B: writes count = 6    ← lost update! should be 7
+```
+
+`volatile` doesn't help here because it only guarantees each **individual read** and **write** is visible to other threads — it does NOT guarantee the read-modify-write happens without interruption.
+
+### Why it works for a flag
+```java
+volatile boolean shutdown = false;
+
+// Thread A:
+shutdown = true;      // single atomic write
+
+// Thread B:
+while (!shutdown) {   // single atomic read
+    doWork();
+}
+```
+There's no read-modify-write. Just a write on one side and a read on the other. `volatile` guarantees Thread B sees Thread A's write **immediately** (no CPU cache staleness). That's all you need.
+
+### The fix for `count++`
+Use one of:
+- `AtomicInteger` — uses CAS (compare-and-swap) hardware instruction for lock-free atomicity.
+- `synchronized` — mutual exclusion around the increment.
+- `LongAdder` (Java 8+) — better for high contention, uses striped counters.
+
+```java
+AtomicInteger count = new AtomicInteger(0);
+count.incrementAndGet();  // atomic — safe from concurrent threads
+```
+
+### Interview-worthy nuance
+**Rule of thumb**: `volatile` is safe when:
+- One thread writes, others read (single-writer pattern), OR
+- The variable is set to a **new value that doesn't depend on the old value** (e.g., `flag = true`, `config = newConfig`).
+
+Any operation of the form `x = f(x)` — including `++`, `--`, `+=`, `x = x * 2` — needs stronger guarantees than `volatile`.
+
+---
+
+## Q14: Why does Java 7's HashMap have an infinite-loop bug under concurrent resizing, but Java 8 doesn't?
+
+### Short answer
+Java 7 resized buckets using **head insertion** (reverses the list), which can create a **cycle** if two threads resize simultaneously. Java 8 switched to **tail insertion** (preserves order), which eliminates the cycle — though `HashMap` is still not thread-safe.
+
+### The Java 7 bug
+During resize, each bucket's linked list is split into two new buckets (based on the new higher bit of the hash). Java 7's `transfer()` method walked the old list and **prepended** each node to the new list:
+
+```java
+// Java 7 pseudocode
+void transfer(Entry[] newTable) {
+    for (Entry e : oldTable) {
+        while (e != null) {
+            Entry next = e.next;
+            int newIndex = hash(e.key) & (newTable.length - 1);
+            e.next = newTable[newIndex];   // PREPEND
+            newTable[newIndex] = e;
+            e = next;
+        }
+    }
+}
+```
+
+If two threads run this at the same time on the same map, the `e.next` reassignments race. One thread can see a half-updated list where node A points to node B and node B points back to node A → **cycle**.
+
+Later, any `get()` traversing that bucket **loops forever**, pinning a CPU core at 100%. This was a famous production bug — some companies got paged for it.
+
+### The Java 8 fix
+Java 8 rewrote resize to use **tail insertion**, preserving the original order:
+
+```java
+// Java 8 pseudocode
+Node loHead = null, loTail = null;  // stays in same bucket
+Node hiHead = null, hiTail = null;  // moves to bucket + oldCap
+do {
+    Node next = e.next;
+    if ((e.hash & oldCap) == 0) {
+        if (loTail == null) loHead = e;
+        else loTail.next = e;
+        loTail = e;
+    } else {
+        if (hiTail == null) hiHead = e;
+        else hiTail.next = e;
+        hiTail = e;
+    }
+} while ((e = next) != null);
+```
+
+Because nodes are always appended in the same order they appeared, no cycle can form even under concurrent resize.
+
+### But is Java 8 HashMap thread-safe now?
+**No.** You can still lose data (last-write-wins on `put`), corrupt the size counter, or get inconsistent reads. The Java 8 change only fixed the infinite loop — you still need `ConcurrentHashMap` for concurrent use.
+
+### Interview-worthy nuance
+This is a great "why is `HashMap` not thread-safe?" follow-up question. The answer isn't "it might return wrong data" (any map might under contention) — it's "in Java 7, it could burn a CPU core forever, and even in Java 8 it can corrupt internal state."
+
+---
+
+## Q15: Why does `synchronized` need happens-before, and why isn't `volatile` sufficient for mutual exclusion?
+
+### Short answer
+`volatile` provides **visibility** (memory ordering) but not **atomicity across multiple statements** or **mutual exclusion**. `synchronized` provides both — plus happens-before, which is the memory model contract that guarantees one thread sees another's changes.
+
+### What `volatile` gives you
+- Every read of a `volatile` variable sees the **latest write** from any thread (no CPU cache staleness).
+- Reads/writes to `volatile` variables are **not reordered** by the compiler/CPU with respect to other memory operations.
+
+That's it. It's a **memory-ordering primitive**, not a locking primitive.
+
+### What `volatile` does NOT give you
+1. **Mutual exclusion** — two threads can still be inside a "critical section" at the same time.
+2. **Atomicity across multiple statements** — see Q13, `count++` example.
+3. **Bundled visibility of related state** — see below.
+
+### The critical section problem
+```java
+class BankAccount {
+    volatile int balance;
+
+    void withdraw(int amount) {
+        if (balance >= amount) {    // Thread A: checks balance = 100, amount = 80
+            balance -= amount;      // Thread B: also checks 100, also withdraws 80
+        }                           // Result: balance = -60 (overdraft!)
+    }
+}
+```
+`volatile` doesn't stop Thread B from reading `balance` between Thread A's check and update. You need **exclusive access** to the critical section — that's what `synchronized` provides.
+
+### What `synchronized` gives you (in addition to volatile-like guarantees)
+1. **Mutual exclusion**: only one thread inside the block at a time.
+2. **Happens-before**: everything a thread did **before releasing** a lock is visible to the next thread that **acquires** it — even for non-volatile fields.
+3. **Atomic composition**: multiple reads/writes together become a single atomic operation from other threads' perspective.
+
+### Happens-before, concretely
+```java
+class Counter {
+    int count;      // NOT volatile
+    boolean ready;  // NOT volatile
+
+    synchronized void update() {
+        count = 42;
+        ready = true;
+    }
+
+    synchronized int read() {
+        if (ready) return count;   // guaranteed to see 42 if ready is true
+        return -1;
+    }
+}
+```
+Even though neither field is `volatile`, `synchronized` guarantees that **all writes** inside `update()` are visible to any thread that later enters `read()`. This is the **happens-before edge** established by lock release → lock acquire.
+
+Without happens-before, Thread B might see `ready = true` but `count = 0` (uninitialized) due to CPU reordering or cache staleness.
+
+### Why not just make everything volatile?
+Because volatile only gives you happens-before **on that single variable**. To coordinate multiple fields you'd need a locking protocol anyway, and you still couldn't do compound operations atomically.
+
+### Interview-worthy nuance
+The classic **double-checked locking** bug demonstrates why `volatile` matters alongside `synchronized`:
+```java
+class Singleton {
+    private static Singleton instance;  // BROKEN without volatile!
+
+    public static Singleton getInstance() {
+        if (instance == null) {
+            synchronized (Singleton.class) {
+                if (instance == null) {
+                    instance = new Singleton();  // not atomic!
+                }
+            }
+        }
+        return instance;
+    }
+}
+```
+Without `volatile`, a thread outside the `synchronized` block might see a **non-null but partially-constructed** `instance`. Fix: `private static volatile Singleton instance;`
+
+This shows the two primitives are **complementary**: `volatile` for lock-free visibility, `synchronized` for exclusion + happens-before.
+
+---
+
+## Q16: What is `CompletableFuture`, and how is it different from `Future`?
+
+### Short answer
+`Future` (Java 5) is a handle to a result that will be ready later, but the only way to use the result is to **block** with `get()`. `CompletableFuture` (Java 8) is a `Future` you can **chain, combine and complete yourself**: you attach callbacks ("when this finishes, do that") instead of blocking, and you can handle errors inside the pipeline.
+
+### The problem with `Future`
+```java
+ExecutorService pool = Executors.newFixedThreadPool(4);
+Future<User> f = pool.submit(() -> userService.load(id));
+
+User u = f.get();   // Blocks this thread until the result is ready
+// No way to say "when it's done, call orderService"
+// No way to combine two Futures without blocking on both
+// No way to handle errors except try/catch around get()
+```
+
+### The same thing with `CompletableFuture`
+```java
+CompletableFuture
+    .supplyAsync(() -> userService.load(id), pool)       // runs on pool
+    .thenApply(user -> orderService.ordersOf(user))      // runs when the user is ready
+    .thenAccept(orders -> log.info("{} orders", orders.size()))
+    .exceptionally(ex -> { log.error("failed", ex); return null; });
+// The calling thread is free immediately
+```
+
+### `Future` vs `CompletableFuture`
+| | `Future` | `CompletableFuture` |
 |---|---|---|
-| `new Object()` | Heap | Until GC'd |
-| Local variables (primitives, references) | Stack | Method call |
-| `static` fields | Metaspace (Java 8+) / Heap (references still) | Class lifetime |
-| Class metadata (bytecode, method table) | Metaspace | Class lifetime |
-| String literals (`"hello"`) | Heap (moved from PermGen in Java 7) | Until interned/GC'd |
-| JIT-compiled native code | Code Cache | JVM lifetime (can be evicted) |
-| Method call frames | Stack | Method call |
-| `Thread` objects | Heap | Until GC'd |
+| Get the result | Only `get()` (blocks) | Callbacks (`thenApply`, `thenAccept`), or `get()` / `join()` |
+| Chain steps | No | `thenApply`, `thenCompose` |
+| Combine several | No | `thenCombine`, `allOf`, `anyOf` |
+| Error handling | `try/catch` around `get()` | `exceptionally`, `handle`, `whenComplete` |
+| Complete it yourself | No | `complete(value)`, `completeExceptionally(ex)` |
+| Timeouts | Only `get(timeout, unit)` | `orTimeout`, `completeOnTimeout` (Java 9+) |
 
-### Key sizing flags
-```bash
--Xms512m -Xmx4g              # Heap: initial 512MB, max 4GB
--Xss512k                     # Stack size per thread
--XX:MetaspaceSize=128m       # Metaspace initial trigger
--XX:MaxMetaspaceSize=512m    # Metaspace cap (default: unlimited!)
--XX:ReservedCodeCacheSize=240m  # Code cache size
+### Ways to create one
+```java
+CompletableFuture.supplyAsync(() -> compute());          // returns a value
+CompletableFuture.runAsync(() -> sendEmail());           // no value (CompletableFuture<Void>)
+CompletableFuture.completedFuture(cachedValue);          // already done
+CompletableFuture.failedFuture(new RuntimeException());  // already failed (Java 9+)
+
+CompletableFuture<String> cf = new CompletableFuture<>();  // finished later by someone else
+callbackApi.onResult(cf::complete);                         // turns a callback API into a future
 ```
 
 ### Interview-worthy nuance
-- **`StackOverflowError`** = stack full (deep recursion). **`OutOfMemoryError: Java heap space`** = heap full.
-- **`OutOfMemoryError: Metaspace`** = too many classes loaded (common in app servers hot-reloading WARs).
-- **`OutOfMemoryError: unable to create new native thread`** = OS-level thread limit, NOT JVM heap.
-- **Escape analysis** (see Q20) can move some objects from heap to stack.
+- `CompletableFuture` implements both `Future` and `CompletionStage`. `CompletionStage` is the interface with all the chaining methods.
+- `cancel(true)` does **not interrupt** the running task. It only marks the future as cancelled. The `mayInterruptIfRunning` flag has no effect.
 
 ---
 
-## Q18: Why did Java 8 replace PermGen with Metaspace?
+## Q17: `thenApply` vs `thenCompose` vs `thenCombine` (and `thenAccept` / `thenRun`)
 
 ### Short answer
-**PermGen was fixed-size and hard to tune** — you had to guess the max class-metadata size at startup, and app servers with hot-redeploys would leak classes until PermGen exploded. Metaspace uses **native memory that grows dynamically**, eliminating the guess.
+- `thenApply(fn)`: transform the result with a **normal function** (`T → R`). Like `Stream.map`.
+- `thenCompose(fn)`: the function **itself returns a `CompletableFuture`** (`T → CF<R>`). It flattens the result so you don't get `CF<CF<R>>`. Like `Stream.flatMap`. Use it for **dependent async calls**.
+- `thenCombine(other, fn)`: wait for **two independent futures** and combine their results.
+- `thenAccept(consumer)`: use the result, return nothing. `thenRun(runnable)`: ignore the result, just run something after.
 
-### The problems with PermGen
-1. **Fixed max size** (`-XX:MaxPermSize=256m`) — set too low, get `OutOfMemoryError: PermGen space`; set too high, waste heap.
-2. **Shared with heap** — reduced heap available to your app.
-3. **Poor GC** — classes were rarely unloaded even when their ClassLoaders were unreachable, causing "PermGen leaks" in Tomcat/JBoss hot-reload scenarios.
-4. **Complex tuning** — no clear guidance on the right size.
-5. **String pool lived in PermGen (pre-Java-7)** — `String.intern()` could exhaust PermGen unexpectedly.
+### Examples
+```java
+// thenApply: simple transformation
+CompletableFuture<String> name = userFuture.thenApply(User::name);
 
-### What Metaspace changed
-- Class metadata now lives in **native memory** (outside the JVM heap).
-- **No default max size** — grows as needed, bounded only by system RAM.
-- **Faster class unloading** — when a ClassLoader dies, its metaspace region is freed immediately.
-- Configurable ceiling via `-XX:MaxMetaspaceSize=<n>` (recommended in production to prevent runaway growth).
+// thenCompose: the next step is itself async and depends on the first result
+CompletableFuture<List<Order>> orders = getUser(id)              // CF<User>
+    .thenCompose(user -> getOrders(user.id()));                  // getOrders returns CF<List<Order>>
 
-### Timeline of related changes
-```
-Java 6:   Interned strings in PermGen.
-Java 7:   Interned strings moved to heap (fixes String.intern() OOM).
-Java 8:   PermGen removed entirely. Metaspace introduced.
-```
+// With thenApply instead, you would get CF<CF<List<Order>>>  ← wrong
+CompletableFuture<CompletableFuture<List<Order>>> nested = getUser(id).thenApply(u -> getOrders(u.id()));
 
-### Interview-worthy nuance
-- **Metaspace can still OOM** in classloader-leak scenarios (frameworks like Groovy that generate lots of runtime classes). Always set `-XX:MaxMetaspaceSize` in production.
-- The JVM triggers a GC when Metaspace usage exceeds `MetaspaceSize` (initial high-water mark, not a hard cap). Tune this to reduce GC frequency.
-- **`OutOfMemoryError: Metaspace`** is a classic symptom of a **ClassLoader leak** — usually a `static` field in an older-loaded class holding a reference to a newly-loaded class, preventing the new ClassLoader from being GC'd.
+// thenCombine: two independent calls running at the same time
+CompletableFuture<Price> price = getPrice(productId);
+CompletableFuture<Stock> stock = getStock(productId);
+CompletableFuture<ProductView> view = price.thenCombine(stock, (p, s) -> new ProductView(p, s));
 
----
-
-## Q19: How does the JIT compiler decide when to compile a method?
-
-### Short answer
-The JVM starts by **interpreting bytecode**, tracks execution frequency via **counters**, and when a method (or loop) becomes "hot" enough, the **JIT compiles it to native code**. Modern HotSpot uses **tiered compilation** with a fast compiler (C1) and an optimizing compiler (C2).
-
-### The tiered compilation flow
-
-```
-       ┌─────────────────┐
-       │  Interpreter    │  ← always starts here (fast startup)
-       │  (Tier 0)       │
-       └────────┬────────┘
-                │  method invocation counter or
-                │  loop back-edge counter passes threshold
-                ▼
-       ┌─────────────────┐
-       │  C1 (Tier 1-3)  │  ← quick compile, light optimization,
-       │  "client"       │    starts collecting profiling data
-       └────────┬────────┘
-                │  method still hot + rich profile data available
-                ▼
-       ┌─────────────────┐
-       │  C2 (Tier 4)    │  ← slow compile, aggressive optimization
-       │  "server"       │    (inlining, escape analysis, loop unrolling,
-       └─────────────────┘    branch prediction, vectorization)
-
-       (If C2's assumption breaks → DEOPTIMIZATION → back to interpreter)
+// thenAccept / thenRun
+userFuture.thenAccept(u -> cache.put(u.id(), u));
+userFuture.thenRun(() -> metrics.increment("user.loaded"));
 ```
 
-### The counters
-- **Invocation counter** — increments each time the method is called.
-- **Back-edge counter** — increments each time a loop iterates (catches hot loops in a cold method — enables **on-stack replacement / OSR**).
-- Thresholds are set by `-XX:CompileThreshold=10000` (default varies by tier).
-
-### C1 vs C2 tradeoffs
-
-| Compiler | Compile speed | Native code quality | When it's used |
+### Quick map
+| Method | Function shape | Returns | Stream equivalent |
 |---|---|---|---|
-| C1 (client) | Fast | Basic optimizations | Startup & short-lived methods |
-| C2 (server) | Slow | Aggressive optimizations | Long-running "hot" methods |
+| `thenApply` | `T → R` | `CF<R>` | `map` |
+| `thenCompose` | `T → CF<R>` | `CF<R>` | `flatMap` |
+| `thenCombine` | `(T, U) → R` | `CF<R>` | (zip two) |
+| `thenAccept` | `T → void` | `CF<Void>` | `forEach` |
+| `thenRun` | `() → void` | `CF<Void>` | n/a |
 
-### Deoptimization
-C2 makes **speculative optimizations** based on observed behavior:
-- "This virtual method call always resolves to `SubclassA.foo()` → inline it."
-- "This branch is never taken → skip it."
-
-If reality later contradicts an assumption (e.g., a new subclass appears), the JVM **deoptimizes** — throws away the compiled code and reverts to interpretation, then eventually recompiles with updated assumptions.
-
-### Useful flags
-```bash
--XX:+PrintCompilation           # log every JIT compile
--XX:+PrintInlining              # what got inlined
--XX:-TieredCompilation          # disable C1, use only C2 (rarely needed)
--XX:CompileThreshold=10000      # invocations before compile
-```
+### `then...` vs `then...Async`: which thread runs the callback?
+| Variant | Runs on |
+|---|---|
+| `thenApply(fn)` | The thread that **completed the previous stage**. If the future was already complete, the **thread that calls `thenApply`**. |
+| `thenApplyAsync(fn)` | A thread from `ForkJoinPool.commonPool()` |
+| `thenApplyAsync(fn, executor)` | A thread from **your executor** |
 
 ### Interview-worthy nuance
-- **Warm-up matters** — a JVM benchmark's first N iterations run interpreted; only later measurements reflect JIT-compiled performance. This is why **JMH** enforces warm-up cycles.
-- **OSR (On-Stack Replacement)** is why a single `while(true)` loop in `main()` still gets JIT-compiled without needing the method to return.
-- The JVM stores compiled code in the **Code Cache** — if it fills up, further compilation stops (severe performance regression). Monitor with `-XX:ReservedCodeCacheSize`.
+- The `thenApply` vs `thenCompose` question is the same idea as `map` vs `flatMap` (Q39) and `Optional.map` vs `Optional.flatMap`. Saying that shows you see the pattern.
+- With non-async `then...`, a slow callback can run on and block a thread you didn't expect, for example an HTTP client's I/O thread. Use the `Async` version with your own executor for heavy callbacks.
 
 ---
 
-## Q20: What is escape analysis and how does it enable stack allocation of objects?
+## Q18: How do you run many tasks in parallel and wait for all (or the first) of them? (`allOf` / `anyOf`)
 
 ### Short answer
-**Escape analysis** is a JIT optimization that determines whether an object's lifetime is **confined to a single method** (doesn't "escape"). If so, the JVM can **allocate it on the stack instead of the heap** — eliminating GC pressure entirely.
+- `CompletableFuture.allOf(cf1, cf2, ...)` completes when **all** of them are done. It returns `CompletableFuture<Void>`, so you read each result from the original futures afterwards.
+- `CompletableFuture.anyOf(cf1, cf2, ...)` completes when the **first** one finishes. It returns `CompletableFuture<Object>` (you need a cast).
 
-### The three levels of escape
-
-```
-   1. NoEscape         → object never leaves the method
-                         → CAN be stack-allocated / scalar-replaced
-                         → CAN eliminate synchronization
-
-   2. ArgEscape        → object passed as arg to another method,
-                         but doesn't escape that method either
-                         → still eligible for optimization
-
-   3. GlobalEscape     → object stored in a static/instance field,
-                         or returned to caller
-                         → MUST be heap-allocated
-```
-
-### Concrete example
-
+### Classic example: call several services at the same time
 ```java
-public int calculate(int x) {
-    Point p = new Point(x, x * 2);   // does p escape?
-    return p.x + p.y;                 // no — never leaves method
-}
+ExecutorService pool = Executors.newFixedThreadPool(10);
+
+CompletableFuture<User>     userF    = CompletableFuture.supplyAsync(() -> userApi.get(id), pool);
+CompletableFuture<Orders>   ordersF  = CompletableFuture.supplyAsync(() -> orderApi.get(id), pool);
+CompletableFuture<Payments> paymentF = CompletableFuture.supplyAsync(() -> paymentApi.get(id), pool);
+
+Dashboard d = CompletableFuture.allOf(userF, ordersF, paymentF)
+    .thenApply(v -> new Dashboard(userF.join(), ordersF.join(), paymentF.join()))   // join() won't block here: all are done
+    .join();
 ```
+Total time ≈ the **slowest** call, not the sum of all three.
 
-Escape analysis sees `p` doesn't escape. The JIT can:
-1. **Stack allocation**: allocate `Point` on stack (auto-freed on return).
-2. **Scalar replacement** (even better): eliminate the object entirely — treat `p.x` and `p.y` as two local `int` variables directly.
-
-Result: **zero heap allocation, zero GC pressure**.
-
-### When escape analysis FAILS
-
+### A list of futures → a future of a list
 ```java
-static List<Point> globalList = new ArrayList<>();
+List<CompletableFuture<Price>> futures = productIds.stream()
+    .map(pid -> CompletableFuture.supplyAsync(() -> priceApi.get(pid), pool))
+    .toList();   // Collect first! This starts all tasks.
 
-public void bad(int x) {
-    Point p = new Point(x, x * 2);
-    globalList.add(p);               // p escapes to static field → GlobalEscape
-}
+List<Price> prices = CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
+    .thenApply(v -> futures.stream().map(CompletableFuture::join).toList())
+    .join();
 ```
-`p` must live beyond the method → heap allocation required.
+Important: if you write `.map(supplyAsync).map(join)` in **one** stream, each `join` waits before the next task even starts, so everything runs **one after another**. Collect the futures into a list first, then join.
 
-### Sync elimination
-
-Escape analysis also enables **lock elimination**:
+### `anyOf`: take the fastest answer
 ```java
-public String concat(String a, String b) {
-    StringBuffer sb = new StringBuffer();  // never escapes
-    sb.append(a);   // append() is synchronized on `sb`
-    sb.append(b);
-    return sb.toString();
-}
-```
-Since `sb` is thread-local (never escapes), the JIT **removes the synchronization entirely** — no lock overhead.
-
-### Enabling / debugging
-```bash
--XX:+DoEscapeAnalysis        # enabled by default in HotSpot
--XX:+EliminateAllocations    # enable scalar replacement
--XX:+PrintEscapeAnalysis     # debug info
+CompletableFuture<Object> fastest = CompletableFuture.anyOf(
+    CompletableFuture.supplyAsync(() -> mirror1.fetch(), pool),
+    CompletableFuture.supplyAsync(() -> mirror2.fetch(), pool));
+String data = (String) fastest.join();
 ```
 
 ### Interview-worthy nuance
-- Escape analysis is why **short-lived objects are essentially free** in modern JVMs. The old "avoid `new`" performance advice is outdated.
-- It's why **StringBuilder in local scope is as fast as manual char manipulation** — the JIT eliminates the object.
-- It's why **autoboxing inside a hot loop** isn't always a disaster: if the boxed `Integer` doesn't escape, it can be scalar-replaced back to an `int`.
+- If **any** future in `allOf` fails, the `allOf` future fails too, but only **after all of them have finished**. It does not cancel the others.
+- `anyOf` completes with the first future to finish, **even if that one failed**.
 
 ---
+
+## Q19: How does exception handling work in `CompletableFuture`? (`exceptionally`, `handle`, `whenComplete`)
+
+### Short answer
+If a stage throws, the exception **skips the following `thenApply` / `thenAccept` stages** (like a `throw` skipping code) until it reaches an error-handling stage:
+- `exceptionally(ex -> fallback)`: runs **only on failure** and returns a fallback value. Like `catch`.
+- `handle((result, ex) -> ...)`: runs **always**, gets either the result or the exception, and returns a new value. Like `catch` + normal path together.
+- `whenComplete((result, ex) -> ...)`: runs **always**, but **cannot change** the result. Like `finally`. Good for logging and metrics.
+
+### Example
+```java
+CompletableFuture.supplyAsync(() -> priceApi.get(id), pool)
+    .thenApply(p -> p.withTax())                         // skipped if priceApi.get fails
+    .exceptionally(ex -> Price.DEFAULT)                  // fallback value
+    .thenAccept(p -> render(p));
+
+CompletableFuture.supplyAsync(() -> priceApi.get(id), pool)
+    .handle((p, ex) -> ex == null ? p : Price.DEFAULT);  // both paths in one place
+
+CompletableFuture.supplyAsync(() -> priceApi.get(id), pool)
+    .whenComplete((p, ex) -> {
+        if (ex != null) log.error("price failed", ex);   // result passes through unchanged
+    });
+```
+
+### Comparison
+| Method | Runs when | Gets | Can change the result? | Like |
+|---|---|---|---|---|
+| `exceptionally` | Failure only | `Throwable` | Yes (gives a fallback) | `catch` |
+| `handle` | Always | result **or** `Throwable` | Yes | `catch` + normal path |
+| `whenComplete` | Always | result **and** `Throwable` | No | `finally` |
+| `exceptionallyCompose` (Java 12+) | Failure only | `Throwable` | Yes, with an async fallback (returns a `CF`) | async `catch` |
+
+### The `CompletionException` wrapper
+The exception you receive is usually **wrapped in `CompletionException`**. Unwrap it to see the real cause:
+```java
+.exceptionally(ex -> {
+    Throwable cause = (ex instanceof CompletionException) ? ex.getCause() : ex;
+    if (cause instanceof TimeoutException) return Price.CACHED;
+    throw new CompletionException(cause);   // re-throw if you can't handle it
+});
+```
+
+### `get()` vs `join()`
+| | `get()` | `join()` |
+|---|---|---|
+| Exceptions | **Checked**: `InterruptedException`, `ExecutionException` | **Unchecked**: `CompletionException` |
+| Use in lambdas / streams | Awkward (needs try/catch) | Easy |
+| Timeout version | `get(timeout, unit)` | No (use `orTimeout`) |
+
+### Interview-worthy nuance
+- If nobody handles the error and nobody calls `join()` / `get()`, the **exception is lost without any log**. Always end a fire-and-forget chain with `exceptionally` or `whenComplete` that logs it.
+- `whenComplete` with an exception keeps the future **failed**. It only looks; it doesn't recover.
+
+---
+
+## Q20: Which thread pool does `CompletableFuture` use, and how do you handle timeouts?
+
+### Short answer
+Without an executor argument, `supplyAsync` / `runAsync` / `...Async` methods use **`ForkJoinPool.commonPool()`**. That pool is shared with parallel streams across the whole JVM and has only about **one thread per CPU core**, so it is meant for **CPU work**. For blocking I/O (HTTP, DB calls), **always pass your own executor**. For timeouts, use `orTimeout` or `completeOnTimeout` (Java 9+).
+
+### Why the default pool is risky for I/O
+```java
+// Bad: 50 blocking HTTP calls on a pool with ~7 threads (8-core machine)
+ids.forEach(id -> CompletableFuture.supplyAsync(() -> http.get(id)));
+// → only ~7 run at a time; parallel streams elsewhere in the app also stall
+```
+
+```java
+// Good: a dedicated, sized, named pool for I/O
+ExecutorService ioPool = Executors.newFixedThreadPool(50);
+CompletableFuture.supplyAsync(() -> http.get(id), ioPool);
+
+// Java 21+: virtual threads, one per task, cheap to block
+ExecutorService vt = Executors.newVirtualThreadPerTaskExecutor();
+CompletableFuture.supplyAsync(() -> http.get(id), vt);
+```
+
+### Timeouts (Java 9+)
+```java
+// Fail with TimeoutException if not done in 2 seconds
+priceF.orTimeout(2, TimeUnit.SECONDS)
+      .exceptionally(ex -> Price.DEFAULT);
+
+// Or complete with a default value on timeout
+priceF.completeOnTimeout(Price.DEFAULT, 2, TimeUnit.SECONDS);
+
+// Java 8 (no orTimeout): block with a timeout
+Price p = priceF.get(2, TimeUnit.SECONDS);   // throws TimeoutException
+```
+Note: a timeout **only completes the future**. The task itself keeps running in its thread; it is not stopped.
+
+### Interview-worthy nuance
+- In Spring, the request thread and the `@Async` pool are separate. Pass a Spring-managed `Executor` (for example `ThreadPoolTaskExecutor`) so threads have names, limits and metrics.
+- Thread-local data such as the MDC logging context or the Spring `SecurityContext` is **not** carried to the async thread by default. You need to copy it (for example with a `TaskDecorator`).
+- Interview line: "`CompletableFuture` with the default pool is fine for CPU work. For anything that blocks, give it a dedicated executor, add a timeout, and handle exceptions at the end of the chain."
+
+---
+
+# Section 5: Java Memory Model (JMM) & CPU-Level Concurrency
 
 ## Q21: Explain the Java Memory Model (JMM) — what does "happens-before" actually guarantee at the CPU level?
 
@@ -1924,9 +1957,310 @@ Look at JDK source — `LongAdder`, `ConcurrentHashMap`'s counter cells, and `Fo
 
 ---
 
-# Section: Garbage Collection
+# Section 6: JVM Internals — Class Loading, Memory Areas, JIT
 
-## Q24: Compare Serial, Parallel, CMS, G1, ZGC, Shenandoah — when would you choose each?
+## Q24: What happens step-by-step when JVM loads a class?
+
+### Short answer
+Class loading is a **3-phase, 6-step** process: **Loading → Linking (Verification → Preparation → Resolution) → Initialization**. Each phase can be lazy — the JVM only initializes a class when it's *actively used*.
+
+### The 6 steps in detail
+
+```
+   1. LOADING
+        │  Read .class bytes from source (disk, JAR, network, dynamic gen).
+        │  ClassLoader delegation: bootstrap → platform → application → custom.
+        │  Creates a Class<?> object in the heap; metadata goes to Metaspace.
+        ▼
+   2. LINKING - VERIFICATION
+        │  Validate bytecode structure: valid opcodes, stack integrity,
+        │  no illegal type conversions, final classes not subclassed, etc.
+        │  Prevents malicious/corrupt bytecode from crashing the JVM.
+        ▼
+   3. LINKING - PREPARATION
+        │  Allocate memory for static fields, set them to DEFAULT values.
+        │  int → 0, boolean → false, Object → null.
+        │  Note: static final constants get their real value only in Initialization.
+        ▼
+   4. LINKING - RESOLUTION
+        │  Convert symbolic references (like "java/lang/String") into
+        │  direct references (memory pointers). Can be lazy.
+        ▼
+   5. INITIALIZATION
+        │  Run <clinit>() — the compiler-generated static initializer.
+        │  Executes static blocks and static field assignments in source order.
+        │  Triggered by: `new`, static field access, static method call,
+        │  reflection, subclass init, Class.forName().
+        ▼
+   6. USING
+        │  Class is now fully ready. Instances can be created.
+        ▼
+   7. UNLOADING (optional)
+        │  If ClassLoader becomes unreachable, the loaded class can be GC'd.
+        │  Bootstrap classes are never unloaded.
+```
+
+### Concrete example
+```java
+class Foo {
+    static int x = 10;              // Preparation: x=0, Initialization: x=10
+    static final int Y = 42;        // Compile-time constant — inlined!
+    static { System.out.println("clinit runs"); }
+}
+
+// Nothing loaded yet
+Class.forName("Foo");   // triggers Loading → Linking → Initialization → prints "clinit runs"
+Foo.Y;                  // does NOT trigger init — Y was inlined at compile time
+```
+
+### Interview-worthy nuance
+- **Class loaders are hierarchical** with **parent delegation**: child asks parent first, only loads itself if parent fails. This prevents `java.lang.String` from being replaced by a malicious classloader.
+- **`static final` primitives and String literals** are **compile-time constants** — the compiler inlines them into calling classes. Accessing them does NOT trigger initialization of the declaring class.
+- Two classes are **only "the same" if loaded by the same classloader**. Same `.class` file loaded by two classloaders → two different `Class` objects, `instanceof` fails between them. This is the root of many "ClassCastException: Foo cannot be cast to Foo" bugs.
+
+---
+
+## Q25: Explain the difference between Heap, Stack, Metaspace, PermGen, and Code Cache
+
+### Short answer
+JVM memory is split into regions with **different lifetimes and access patterns**:
+- **Heap** — object instances (shared, GC-managed)
+- **Stack** — method frames, locals, return addresses (per-thread, no GC)
+- **Metaspace** — class metadata (native memory, since Java 8)
+- **PermGen** — legacy pre-Java-8 equivalent of Metaspace (heap-based)
+- **Code Cache** — JIT-compiled native code
+
+### Visual layout
+
+```
+   ┌─────────────────────────── JVM Memory ────────────────────────────┐
+   │                                                                    │
+   │  ┌─────────────── HEAP ────────────────┐  (shared across threads) │
+   │  │                                     │                          │
+   │  │  ┌── Young Gen ──┐  ┌── Old Gen ─┐  │  ← all `new` objects    │
+   │  │  │ Eden │ S0 │S1 │  │            │  │    live here             │
+   │  │  └───────────────┘  └────────────┘  │                          │
+   │  └─────────────────────────────────────┘                          │
+   │                                                                    │
+   │  ┌── Thread 1 Stack ──┐  ┌── Thread 2 Stack ──┐   (per-thread)   │
+   │  │ frame: main()      │  │ frame: run()       │                  │
+   │  │  - local vars      │  │  - local vars      │                  │
+   │  │  - operand stack   │  │  - operand stack   │                  │
+   │  │  - return address  │  │  - return address  │                  │
+   │  └────────────────────┘  └────────────────────┘                  │
+   │                                                                    │
+   │  ┌── Metaspace ──┐    ┌── Code Cache ──┐    ┌── PC Reg ──┐        │
+   │  │ Class metadata│    │  JIT-compiled  │    │ per-thread │        │
+   │  │ Method info   │    │  native code   │    │ instr ptr  │        │
+   │  │ String pool*  │    └────────────────┘    └────────────┘        │
+   │  └───────────────┘                                                 │
+   │  (*string pool moved to heap in Java 7)                            │
+   └────────────────────────────────────────────────────────────────────┘
+```
+
+### Where each thing lives
+
+| Data | Location | Lifetime |
+|---|---|---|
+| `new Object()` | Heap | Until GC'd |
+| Local variables (primitives, references) | Stack | Method call |
+| `static` fields | Metaspace (Java 8+) / Heap (references still) | Class lifetime |
+| Class metadata (bytecode, method table) | Metaspace | Class lifetime |
+| String literals (`"hello"`) | Heap (moved from PermGen in Java 7) | Until interned/GC'd |
+| JIT-compiled native code | Code Cache | JVM lifetime (can be evicted) |
+| Method call frames | Stack | Method call |
+| `Thread` objects | Heap | Until GC'd |
+
+### Key sizing flags
+```bash
+-Xms512m -Xmx4g              # Heap: initial 512MB, max 4GB
+-Xss512k                     # Stack size per thread
+-XX:MetaspaceSize=128m       # Metaspace initial trigger
+-XX:MaxMetaspaceSize=512m    # Metaspace cap (default: unlimited!)
+-XX:ReservedCodeCacheSize=240m  # Code cache size
+```
+
+### Interview-worthy nuance
+- **`StackOverflowError`** = stack full (deep recursion). **`OutOfMemoryError: Java heap space`** = heap full.
+- **`OutOfMemoryError: Metaspace`** = too many classes loaded (common in app servers hot-reloading WARs).
+- **`OutOfMemoryError: unable to create new native thread`** = OS-level thread limit, NOT JVM heap.
+- **Escape analysis** (see Q28) can move some objects from heap to stack.
+
+---
+
+## Q26: Why did Java 8 replace PermGen with Metaspace?
+
+### Short answer
+**PermGen was fixed-size and hard to tune** — you had to guess the max class-metadata size at startup, and app servers with hot-redeploys would leak classes until PermGen exploded. Metaspace uses **native memory that grows dynamically**, eliminating the guess.
+
+### The problems with PermGen
+1. **Fixed max size** (`-XX:MaxPermSize=256m`) — set too low, get `OutOfMemoryError: PermGen space`; set too high, waste heap.
+2. **Shared with heap** — reduced heap available to your app.
+3. **Poor GC** — classes were rarely unloaded even when their ClassLoaders were unreachable, causing "PermGen leaks" in Tomcat/JBoss hot-reload scenarios.
+4. **Complex tuning** — no clear guidance on the right size.
+5. **String pool lived in PermGen (pre-Java-7)** — `String.intern()` could exhaust PermGen unexpectedly.
+
+### What Metaspace changed
+- Class metadata now lives in **native memory** (outside the JVM heap).
+- **No default max size** — grows as needed, bounded only by system RAM.
+- **Faster class unloading** — when a ClassLoader dies, its metaspace region is freed immediately.
+- Configurable ceiling via `-XX:MaxMetaspaceSize=<n>` (recommended in production to prevent runaway growth).
+
+### Timeline of related changes
+```
+Java 6:   Interned strings in PermGen.
+Java 7:   Interned strings moved to heap (fixes String.intern() OOM).
+Java 8:   PermGen removed entirely. Metaspace introduced.
+```
+
+### Interview-worthy nuance
+- **Metaspace can still OOM** in classloader-leak scenarios (frameworks like Groovy that generate lots of runtime classes). Always set `-XX:MaxMetaspaceSize` in production.
+- The JVM triggers a GC when Metaspace usage exceeds `MetaspaceSize` (initial high-water mark, not a hard cap). Tune this to reduce GC frequency.
+- **`OutOfMemoryError: Metaspace`** is a classic symptom of a **ClassLoader leak** — usually a `static` field in an older-loaded class holding a reference to a newly-loaded class, preventing the new ClassLoader from being GC'd.
+
+---
+
+## Q27: How does the JIT compiler decide when to compile a method?
+
+### Short answer
+The JVM starts by **interpreting bytecode**, tracks execution frequency via **counters**, and when a method (or loop) becomes "hot" enough, the **JIT compiles it to native code**. Modern HotSpot uses **tiered compilation** with a fast compiler (C1) and an optimizing compiler (C2).
+
+### The tiered compilation flow
+
+```
+       ┌─────────────────┐
+       │  Interpreter    │  ← always starts here (fast startup)
+       │  (Tier 0)       │
+       └────────┬────────┘
+                │  method invocation counter or
+                │  loop back-edge counter passes threshold
+                ▼
+       ┌─────────────────┐
+       │  C1 (Tier 1-3)  │  ← quick compile, light optimization,
+       │  "client"       │    starts collecting profiling data
+       └────────┬────────┘
+                │  method still hot + rich profile data available
+                ▼
+       ┌─────────────────┐
+       │  C2 (Tier 4)    │  ← slow compile, aggressive optimization
+       │  "server"       │    (inlining, escape analysis, loop unrolling,
+       └─────────────────┘    branch prediction, vectorization)
+
+       (If C2's assumption breaks → DEOPTIMIZATION → back to interpreter)
+```
+
+### The counters
+- **Invocation counter** — increments each time the method is called.
+- **Back-edge counter** — increments each time a loop iterates (catches hot loops in a cold method — enables **on-stack replacement / OSR**).
+- Thresholds are set by `-XX:CompileThreshold=10000` (default varies by tier).
+
+### C1 vs C2 tradeoffs
+
+| Compiler | Compile speed | Native code quality | When it's used |
+|---|---|---|---|
+| C1 (client) | Fast | Basic optimizations | Startup & short-lived methods |
+| C2 (server) | Slow | Aggressive optimizations | Long-running "hot" methods |
+
+### Deoptimization
+C2 makes **speculative optimizations** based on observed behavior:
+- "This virtual method call always resolves to `SubclassA.foo()` → inline it."
+- "This branch is never taken → skip it."
+
+If reality later contradicts an assumption (e.g., a new subclass appears), the JVM **deoptimizes** — throws away the compiled code and reverts to interpretation, then eventually recompiles with updated assumptions.
+
+### Useful flags
+```bash
+-XX:+PrintCompilation           # log every JIT compile
+-XX:+PrintInlining              # what got inlined
+-XX:-TieredCompilation          # disable C1, use only C2 (rarely needed)
+-XX:CompileThreshold=10000      # invocations before compile
+```
+
+### Interview-worthy nuance
+- **Warm-up matters** — a JVM benchmark's first N iterations run interpreted; only later measurements reflect JIT-compiled performance. This is why **JMH** enforces warm-up cycles.
+- **OSR (On-Stack Replacement)** is why a single `while(true)` loop in `main()` still gets JIT-compiled without needing the method to return.
+- The JVM stores compiled code in the **Code Cache** — if it fills up, further compilation stops (severe performance regression). Monitor with `-XX:ReservedCodeCacheSize`.
+
+---
+
+## Q28: What is escape analysis and how does it enable stack allocation of objects?
+
+### Short answer
+**Escape analysis** is a JIT optimization that determines whether an object's lifetime is **confined to a single method** (doesn't "escape"). If so, the JVM can **allocate it on the stack instead of the heap** — eliminating GC pressure entirely.
+
+### The three levels of escape
+
+```
+   1. NoEscape         → object never leaves the method
+                         → CAN be stack-allocated / scalar-replaced
+                         → CAN eliminate synchronization
+
+   2. ArgEscape        → object passed as arg to another method,
+                         but doesn't escape that method either
+                         → still eligible for optimization
+
+   3. GlobalEscape     → object stored in a static/instance field,
+                         or returned to caller
+                         → MUST be heap-allocated
+```
+
+### Concrete example
+
+```java
+public int calculate(int x) {
+    Point p = new Point(x, x * 2);   // does p escape?
+    return p.x + p.y;                 // no — never leaves method
+}
+```
+
+Escape analysis sees `p` doesn't escape. The JIT can:
+1. **Stack allocation**: allocate `Point` on stack (auto-freed on return).
+2. **Scalar replacement** (even better): eliminate the object entirely — treat `p.x` and `p.y` as two local `int` variables directly.
+
+Result: **zero heap allocation, zero GC pressure**.
+
+### When escape analysis FAILS
+
+```java
+static List<Point> globalList = new ArrayList<>();
+
+public void bad(int x) {
+    Point p = new Point(x, x * 2);
+    globalList.add(p);               // p escapes to static field → GlobalEscape
+}
+```
+`p` must live beyond the method → heap allocation required.
+
+### Sync elimination
+
+Escape analysis also enables **lock elimination**:
+```java
+public String concat(String a, String b) {
+    StringBuffer sb = new StringBuffer();  // never escapes
+    sb.append(a);   // append() is synchronized on `sb`
+    sb.append(b);
+    return sb.toString();
+}
+```
+Since `sb` is thread-local (never escapes), the JIT **removes the synchronization entirely** — no lock overhead.
+
+### Enabling / debugging
+```bash
+-XX:+DoEscapeAnalysis        # enabled by default in HotSpot
+-XX:+EliminateAllocations    # enable scalar replacement
+-XX:+PrintEscapeAnalysis     # debug info
+```
+
+### Interview-worthy nuance
+- Escape analysis is why **short-lived objects are essentially free** in modern JVMs. The old "avoid `new`" performance advice is outdated.
+- It's why **StringBuilder in local scope is as fast as manual char manipulation** — the JIT eliminates the object.
+- It's why **autoboxing inside a hot loop** isn't always a disaster: if the boxed `Integer` doesn't escape, it can be scalar-replaced back to an `int`.
+
+---
+
+# Section 7: Garbage Collection & Memory Troubleshooting
+
+## Q29: Compare Serial, Parallel, CMS, G1, ZGC, Shenandoah — when would you choose each?
 
 ### Short answer
 Each GC picks a different point on the **throughput vs latency vs footprint** triangle. Modern default is **G1**; for sub-millisecond pauses on large heaps, use **ZGC** or **Shenandoah**.
@@ -1991,7 +2325,7 @@ Each GC picks a different point on the **throughput vs latency vs footprint** tr
 
 ---
 
-## Q25: What is the generational hypothesis and why does it work?
+## Q30: What is the generational hypothesis and why does it work?
 
 ### Short answer
 **Most objects die young.** Empirical observation: the vast majority of objects created in a program become unreachable shortly after allocation. GCs exploit this by **splitting the heap into "young" and "old" generations** and collecting them differently — cheaply and frequently for young, expensively but rarely for old.
@@ -2059,7 +2393,7 @@ Object lifetime distribution (typical):
 
 ---
 
-## Q26: Walk through a minor GC and a major GC step-by-step
+## Q31: Walk through a minor GC and a major GC step-by-step
 
 ### Short answer
 - **Minor GC** (Young GC): copies live objects from Eden + one Survivor space to the other Survivor space, promotes aged objects to Old Gen. Fast, frequent.
@@ -2144,7 +2478,7 @@ Common causes:
 
 ---
 
-## Q27: What are GC roots?
+## Q32: What are GC roots?
 
 ### Short answer
 **GC roots** are references that the GC treats as **always reachable** — the starting points for the reachability trace. An object is "alive" if and only if some GC root can reach it via a chain of references.
@@ -2225,11 +2559,11 @@ button.addClickListener(new MyListener(largeContext));
 ### Interview-worthy nuance
 - `ThreadLocal` variables live on the `Thread` object, which is a GC root. In thread pools where threads are reused, **ThreadLocals that aren't cleaned up leak indefinitely** — huge cause of leaks in Tomcat/Spring apps.
 - Use **Eclipse MAT's "path to GC roots"** feature to find leaks. It shows why a suspected-leaked object is still reachable.
-- **Weak/Soft/Phantom references** (Q29) provide "conditional reachability" — refs that don't count as GC roots.
+- **Weak/Soft/Phantom references** (Q34) provide "conditional reachability" — refs that don't count as GC roots.
 
 ---
 
-## Q28: How does G1's Remembered Set (RSet) enable region-based collection?
+## Q33: How does G1's Remembered Set (RSet) enable region-based collection?
 
 ### Short answer
 G1 divides the heap into ~2048 **regions** and wants to collect any subset of regions independently. But an object in region A might reference an object in region B. Without help, G1 would need to scan the **entire heap** to find such cross-region references. The **Remembered Set (RSet)** solves this by keeping a **per-region index of "who points to me from other regions."**
@@ -2292,7 +2626,7 @@ Because G1 can collect any subset of regions independently, it can pick the regi
 
 ---
 
-## Q29: SoftReference vs WeakReference vs PhantomReference — with real use cases
+## Q34: SoftReference vs WeakReference vs PhantomReference — with real use cases
 
 ### Short answer
 Java has three "non-strong" reference types that let the GC reclaim objects at different urgency levels:
@@ -2376,7 +2710,7 @@ freeNativeMemory();                // clean up native resources
 
 ---
 
-## Q30: How would you diagnose a memory leak in a production JVM?
+## Q35: How would you diagnose a memory leak in a production JVM?
 
 ### Short answer
 1. **Detect** with monitoring (heap usage grows monotonically, Full GCs get frequent).
@@ -2446,7 +2780,7 @@ jvisualvm / jconsole              # visual live monitoring
 
 ---
 
-## Q31: What is a "stop-the-world" pause and how do concurrent GCs minimize it?
+## Q36: What is a "stop-the-world" pause and how do concurrent GCs minimize it?
 
 ### Short answer
 A **stop-the-world (STW) pause** is when the JVM halts ALL application threads to safely perform GC work. Concurrent GCs (G1, ZGC, Shenandoah) do most of their work **alongside** the app, keeping STW pauses down to milliseconds.
@@ -2518,3 +2852,580 @@ A thread running a tight loop without safepoints can **delay the STW pause** —
 
 ---
 
+# Section 8: Streams & Functional Programming
+
+## Q37: What is a Stream? Intermediate vs terminal operations, and why are streams lazy?
+
+### Short answer
+A `Stream` is a **pipeline of operations over a sequence of elements**. It does not store data. **Intermediate** operations (`filter`, `map`, `sorted`) return a new stream and are **lazy**: they only describe the work. A **terminal** operation (`collect`, `forEach`, `count`, `findFirst`) starts the pipeline. Until a terminal operation is called, nothing runs.
+
+### The three parts of a pipeline
+```java
+List<String> result = names.stream()          // 1. Source
+    .filter(n -> n.length() > 3)               // 2. Intermediate (lazy)
+    .map(String::toUpperCase)                  // 2. Intermediate (lazy)
+    .collect(Collectors.toList());             // 3. Terminal (starts execution)
+```
+
+| Type | Returns | Examples |
+|---|---|---|
+| Source | `Stream<T>` | `list.stream()`, `Arrays.stream(arr)`, `Stream.of(...)`, `IntStream.range(0, n)`, `Files.lines(path)` |
+| Intermediate | `Stream<R>` | `filter`, `map`, `flatMap`, `distinct`, `sorted`, `peek`, `limit`, `skip` |
+| Terminal | a value or side effect | `collect`, `forEach`, `reduce`, `count`, `min`, `max`, `anyMatch`, `findFirst`, `toList()` |
+
+### Proof that streams are lazy
+```java
+Stream<String> s = Stream.of("a", "b", "c")
+    .filter(x -> { System.out.println("filter " + x); return true; });
+// Nothing is printed yet.
+
+s.count();   // Now "filter a", "filter b", "filter c" are printed
+```
+
+> Note: since Java 9, `count()` may skip the pipeline completely if it can compute the size directly from the source (for example, a `List` with no `filter`). Then `peek` / `map` side effects do not run. This is another reason not to rely on side effects in a stream.
+
+### Why laziness is useful
+1. **Short-circuiting**: `findFirst`, `anyMatch` and `limit` stop as soon as they have the answer. They don't process the rest.
+2. **Infinite streams become possible**: `Stream.iterate(1, x -> x * 2).limit(10)` works only because of laziness.
+3. **Loop fusion**: `filter` + `map` + `collect` run in **one pass** over the data, not three.
+
+### Interview-worthy nuance
+- A stream **does not change its source**. `map` creates new values; the original list stays the same.
+- Intermediate operations are also split into **stateless** (`filter`, `map`) and **stateful** (`sorted`, `distinct`). See Q47.
+
+---
+
+## Q38: How does a stream pipeline execute internally? (vertical vs horizontal processing)
+
+### Short answer
+A stream processes elements **one at a time, vertically**: each element goes through *all* the steps before the next element starts. It does **not** run `filter` on the whole list and then `map` on the whole list. Stateful operations like `sorted` are the exception: they must see all elements before passing anything on.
+
+### Demonstration
+```java
+Stream.of("one", "two", "three", "four")
+    .filter(s -> { System.out.println("filter: " + s); return s.length() > 3; })
+    .map(s -> { System.out.println("map:    " + s); return s.toUpperCase(); })
+    .findFirst();
+```
+Output:
+```
+filter: one
+filter: two
+filter: three
+map:    three
+```
+- `"four"` is **never touched**, because `findFirst` short-circuits.
+- `map` runs only once, for the first element that passed the filter.
+
+### Under the hood
+- Each step in the pipeline is a `Sink`. The pipeline links them into a chain: `filterSink → mapSink → terminalSink`.
+- The source `Spliterator` pushes each element into the first sink with `accept(element)`, and it travels down the chain.
+- For short-circuiting operations, the terminal sink sets a "cancellation requested" flag, and the source stops pushing.
+- A stateful operation like `sorted` collects all elements in a buffer, sorts them at `end()`, then pushes them downstream. This is why `sorted` **breaks** the one-at-a-time flow.
+
+### Why order of operations matters for performance
+```java
+// Worse: sorts all 1M elements, then filters
+list.stream().sorted().filter(x -> x > 100).collect(toList());
+
+// Better: filter first, so fewer elements get sorted
+list.stream().filter(x -> x > 100).sorted().collect(toList());
+```
+
+### Interview-worthy nuance
+- Rule of thumb: **filter early, sort late, and `limit` as early as you can**.
+- The JDK internal classes are `AbstractPipeline`, `ReferencePipeline`, `Sink`, and `Spliterator`. Naming them shows real depth.
+
+---
+
+## Q39: What is the difference between `map` and `flatMap`?
+
+### Short answer
+- `map`: **one input → one output**. `Stream<T>` → `Stream<R>`.
+- `flatMap`: **one input → zero or more outputs**, then **flattens** them into a single stream. Each element is mapped to a `Stream<R>`, and all those streams are joined.
+
+### Example
+```java
+List<List<Integer>> nested = List.of(List.of(1, 2), List.of(3), List.of(4, 5));
+
+nested.stream().map(List::stream);        // Stream<Stream<Integer>>  (nested, usually not what you want)
+nested.stream().flatMap(List::stream);    // Stream<Integer>: 1, 2, 3, 4, 5
+```
+
+### Common real uses
+```java
+// All words from all lines
+List<String> words = lines.stream()
+    .flatMap(line -> Arrays.stream(line.split("\\s+")))
+    .toList();
+
+// All orders of all customers
+List<Order> orders = customers.stream()
+    .flatMap(c -> c.getOrders().stream())
+    .toList();
+
+// Drop empty Optionals (Java 9+)
+List<User> found = ids.stream()
+    .map(repo::findById)          // Stream<Optional<User>>
+    .flatMap(Optional::stream)    // Stream<User>, empties removed
+    .toList();
+```
+
+### `mapMulti` (Java 16+)
+An alternative to `flatMap` that avoids creating a small stream for every element:
+```java
+nested.stream()
+    .<Integer>mapMulti((list, sink) -> list.forEach(sink))
+    .toList();
+```
+
+### Interview-worthy nuance
+- `Optional.map` vs `Optional.flatMap` follows the same idea: use `flatMap` when the function already returns an `Optional`, so you don't get `Optional<Optional<T>>`.
+- `flatMap` can also **filter**: return `Stream.empty()` for elements you want to drop.
+
+---
+
+## Q40: Explain the important `Collectors`: `groupingBy`, `partitioningBy`, `toMap`, `joining`
+
+### Short answer
+`Collectors` are ready-made recipes for `collect()`. The ones asked most often:
+- `groupingBy(classifier)` → `Map<K, List<T>>`
+- `partitioningBy(predicate)` → `Map<Boolean, List<T>>` (always has both `true` and `false` keys)
+- `toMap(keyFn, valueFn)` → `Map<K, V>`, but **throws on duplicate keys** unless you give a merge function
+- `joining(delimiter, prefix, suffix)` → `String`
+
+### `groupingBy` with downstream collectors
+```java
+// Employees by department
+Map<String, List<Employee>> byDept = emps.stream()
+    .collect(Collectors.groupingBy(Employee::dept));
+
+// Count per department
+Map<String, Long> countByDept = emps.stream()
+    .collect(Collectors.groupingBy(Employee::dept, Collectors.counting()));
+
+// Average salary per department
+Map<String, Double> avgSal = emps.stream()
+    .collect(Collectors.groupingBy(Employee::dept, Collectors.averagingDouble(Employee::salary)));
+
+// Highest-paid employee per department
+Map<String, Optional<Employee>> top = emps.stream()
+    .collect(Collectors.groupingBy(Employee::dept,
+             Collectors.maxBy(Comparator.comparingDouble(Employee::salary))));
+
+// Only the names, in a sorted map (TreeMap)
+Map<String, List<String>> names = emps.stream()
+    .collect(Collectors.groupingBy(Employee::dept, TreeMap::new,
+             Collectors.mapping(Employee::name, Collectors.toList())));
+```
+
+### `partitioningBy`
+```java
+Map<Boolean, List<Integer>> evenOdd = nums.stream()
+    .collect(Collectors.partitioningBy(n -> n % 2 == 0));
+// {false=[1, 3, 5], true=[2, 4]}
+```
+Use it instead of `groupingBy` when there are only two groups. Both keys are always present, even if a list is empty.
+
+### `toMap` and the duplicate-key trap
+```java
+// Throws IllegalStateException: Duplicate key ... if two users have the same email
+Map<String, User> byEmail = users.stream()
+    .collect(Collectors.toMap(User::email, u -> u));
+
+// Fix: give a merge function (here: keep the first one)
+Map<String, User> safe = users.stream()
+    .collect(Collectors.toMap(User::email, u -> u, (a, b) -> a));
+
+// Keep insertion order
+Map<String, User> ordered = users.stream()
+    .collect(Collectors.toMap(User::email, u -> u, (a, b) -> a, LinkedHashMap::new));
+```
+- `toMap` also throws a `NullPointerException` if a **value** is `null` (it uses `HashMap.merge` internally).
+
+### `joining`
+```java
+String csv = names.stream().collect(Collectors.joining(", ", "[", "]"));
+// [Alice, Bob, Carol]
+```
+
+### Interview-worthy nuance
+- `Stream.toList()` (Java 16+) returns an **unmodifiable** list. `Collectors.toList()` makes no guarantee about mutability (today it returns an `ArrayList`).
+- `Collectors.teeing` (Java 12+) runs two collectors and combines their results, for example min and max in one pass.
+
+---
+
+## Q41: What is the difference between `stream()` and `parallelStream()`?
+
+### Short answer
+A normal (sequential) stream processes elements **one by one on the thread that calls it**. A parallel stream **splits the data into chunks** and processes them **at the same time on several threads**, using the shared ForkJoin common pool, then merges the partial results.
+
+```java
+list.stream()             // sequential: one thread
+list.parallelStream()     // parallel: many threads
+list.stream().parallel()  // same as above
+```
+
+### Side-by-side comparison
+| | `stream()` | `parallelStream()` |
+|---|---|---|
+| Threads | 1 (the calling thread) | Several (common ForkJoinPool plus the calling thread) |
+| How it works | One element at a time, start to end | Splits the data into chunks, works on them in parallel, merges results |
+| Order | Always the original order | `forEach` runs in **any order**; keeping order (`forEachOrdered`, `findFirst`) costs extra |
+| Overhead | None | Splitting, thread hand-off and merging |
+| Small data | Faster | Usually **slower** |
+| Large data or CPU-heavy work | Slower | Faster on multi-core machines |
+| Shared mutable state (`list.add` inside `forEach`) | Works | **Race condition:** lost elements or exceptions |
+| Blocking I/O inside | Fine | Bad: blocks the shared pool for the whole JVM |
+| Result | Always predictable | The same, **only if** the operations are stateless and `reduce` uses an associative function and a true identity value |
+
+### Example: order is not kept
+```java
+List.of(1, 2, 3, 4, 5).stream().forEach(System.out::print);          // 12345
+List.of(1, 2, 3, 4, 5).parallelStream().forEach(System.out::print);  // e.g. 34152 (random order)
+List.of(1, 2, 3, 4, 5).parallelStream().forEachOrdered(System.out::print); // 12345 (slower)
+```
+
+### When to use a parallel stream
+Only when **all** of these are true:
+- There is a lot of data or heavy CPU work per element (rule of thumb: **N × Q > ~10,000**).
+- The source splits well: `ArrayList`, arrays, `IntStream.range`. Not `LinkedList` or `Stream.iterate`.
+- The operations are stateless and have no side effects.
+- You have measured that it is faster.
+
+Otherwise, the sequential stream is the right default.
+
+### Interview-worthy nuance
+- Interview line: "A parallel stream is not 'a faster stream'. It's a trade-off: you pay for splitting and merging to gain multi-core throughput. That only pays off for large, CPU-heavy, stateless work."
+- How it works inside is covered in Q42, and the common mistakes in Q43.
+
+---
+
+## Q42: How do parallel streams work internally?
+
+### Short answer
+`parallelStream()` (or `.parallel()`) splits the source into chunks with a **`Spliterator`**, processes the chunks at the same time on the **common `ForkJoinPool`**, and then **combines** the partial results. It is the fork/join model: split until the pieces are small, work on each piece, merge.
+
+### The flow
+```
+           [1 .. 1,000,000]                     ← source Spliterator
+             /          \         trySplit()
+     [1..500k]          [500k..1M]
+      /     \             /     \               ← split until chunks are small
+  [..250k] [..500k]  [..750k]  [..1M]
+     |        |         |        |              ← each chunk processed on a ForkJoin worker thread
+    r1       r2        r3       r4
+      \      /           \      /
+       r1+r2              r3+r4                  ← combine partial results
+            \            /
+              final result
+```
+
+### The key pieces
+| Piece | Role |
+|---|---|
+| `Spliterator` | Splits the source (`trySplit()`) and walks its elements. How well a source splits decides how well it parallelizes. |
+| `ForkJoinPool.commonPool()` | Runs the tasks. Its parallelism is `availableProcessors() - 1`; **the calling thread also does work**. |
+| Work stealing | Idle threads take tasks from the queues of busy threads, which keeps all cores busy. |
+| Combiner | `reduce`'s combiner or `Collector.combiner()` merges partial results. |
+
+### Example
+```java
+long count = IntStream.rangeClosed(1, 10_000_000)
+    .parallel()
+    .filter(n -> isPrime(n))      // CPU-heavy: parallel helps here
+    .count();
+```
+
+### Changing the parallelism
+```java
+// JVM-wide: changes the common pool for everyone
+-Djava.util.concurrent.ForkJoinPool.common.parallelism=8
+
+// Run in your own pool (works in practice, but it relies on an implementation detail)
+ForkJoinPool pool = new ForkJoinPool(4);
+List<Result> r = pool.submit(() -> data.parallelStream().map(this::work).toList()).get();
+```
+
+### Interview-worthy nuance
+- `.parallel()` and `.sequential()` are flags on the **whole** pipeline. The **last one called wins**. You cannot make only part of a pipeline parallel.
+- Every parallel stream in the JVM shares **one common pool** by default. That pool is also used by `CompletableFuture.supplyAsync()` when you don't pass an executor.
+
+---
+
+## Q43: When should you use parallel streams, and what are the common mistakes?
+
+### Short answer
+Use a parallel stream only when **all** of these are true: there is a **lot of data or CPU-heavy work per element**, the source **splits well**, the operations are **stateless and have no side effects**, and you have **measured** that it is faster. Most everyday collections are too small, and a parallel stream makes them *slower* because of splitting and thread overhead.
+
+### Rule of thumb: the N × Q model
+- **N** = number of elements, **Q** = cost of work per element.
+- A common rule from the JDK team (Brian Goetz): parallel starts to pay off when **N × Q > ~10,000**. For simple operations like `x + 1`, that means hundreds of thousands of elements.
+
+### Sources that split well vs badly
+| Splits well | Splits badly |
+|---|---|
+| `ArrayList`, arrays, `IntStream.range` | `LinkedList` (must walk the list to split) |
+| `HashSet`, `HashMap` keys | `Stream.iterate`, `Stream.generate` (sequential by nature) |
+| | `BufferedReader.lines()`, I/O sources |
+
+Also prefer primitive streams (`IntStream`, `LongStream`) to avoid boxing costs.
+
+### Mistake 1: Shared mutable state (race condition)
+```java
+List<Integer> out = new ArrayList<>();
+nums.parallelStream().forEach(out::add);       // WRONG: ArrayList is not thread-safe
+                                               // → lost elements or ArrayIndexOutOfBoundsException
+
+List<Integer> out = nums.parallelStream().toList();   // RIGHT: let collect/toList combine safely
+```
+
+### Mistake 2: Blocking I/O in the common pool
+```java
+urls.parallelStream().map(this::httpGet).toList();   // Bad: blocks common-pool threads
+```
+The common pool has only about one thread per core. If they all wait on the network, every other parallel stream and `CompletableFuture` in the JVM waits too. For I/O, use an `ExecutorService` or virtual threads (Java 21+).
+
+### Mistake 3: Order-dependent operations
+- `findFirst()`, `limit()`, `skip()`, `forEachOrdered()` and `sorted()` must keep the order, which costs a lot in parallel.
+- If order doesn't matter, use `findAny()`, or call `.unordered()` before `limit()`.
+- `forEach()` in a parallel stream runs in **any order**.
+
+### Mistake 4: A `reduce` that breaks the rules
+```java
+int sum = nums.parallelStream().reduce(0, (a, b) -> a - b);   // WRONG: subtraction is not associative
+int bad = nums.parallelStream().reduce(5, Integer::sum);      // WRONG: 5 is not an identity, it gets added once per chunk
+```
+The function must be **associative**, and the starting value must be a true **identity** (0 for `+`, 1 for `*`).
+
+### Interview-worthy nuance
+- "Parallel is always faster" is the classic wrong answer. The right answer is "it depends on N × Q, the source, and the operations, so measure it with JMH".
+- Inside a web server, requests already run in parallel. A parallel stream in each request mostly adds contention on the shared common pool.
+
+---
+
+## Q44: Why can't a stream be reused? How is a Stream different from a Collection?
+
+### Short answer
+A stream is a **one-time pipeline**, like an iterator. After a terminal operation it is **consumed**, and using it again throws `IllegalStateException: stream has already been operated upon or closed`. A collection **stores** data. A stream **describes a calculation** over data.
+
+### Example
+```java
+Stream<String> s = list.stream();
+s.count();
+s.count();   // IllegalStateException
+
+// Fix: create a new stream each time
+Supplier<Stream<String>> supplier = list::stream;
+supplier.get().count();
+supplier.get().filter(...).toList();
+```
+
+### Stream vs Collection
+| | Collection | Stream |
+|---|---|---|
+| Purpose | Stores data | Calculates over data |
+| Evaluation | Eager: elements exist in memory | Lazy: elements are produced when needed |
+| Size | Finite | Can be infinite |
+| Can be used again | Yes | No, only once |
+| Iteration | External (`for` loop, `Iterator`) | Internal (the library controls the loop, so it can run in parallel) |
+| Changes the source | `add` / `remove` | Never changes its source |
+
+### Interview-worthy nuance
+- Streams based on I/O (`Files.lines()`) hold an open file and **must be closed**. Use try-with-resources:
+  ```java
+  try (Stream<String> lines = Files.lines(path)) { ... }
+  ```
+- **Internal iteration** is what makes `.parallel()` possible: the library decides how to split the loop, not your code.
+
+---
+
+## Q45: What is `Optional`, and how should (and shouldn't) you use it?
+
+### Short answer
+`Optional<T>` is a container that holds **one value or nothing**. It is meant as a **return type** that tells the caller "there may be no result", so they must handle the empty case instead of getting a `NullPointerException` later.
+
+### Good uses
+```java
+Optional<User> user = repo.findById(id);
+
+String name = user.map(User::name).orElse("unknown");
+User u      = user.orElseThrow(() -> new NotFoundException(id));
+user.ifPresent(this::sendWelcomeEmail);
+user.ifPresentOrElse(this::greet, this::showSignup);   // Java 9+
+
+// Chaining that would otherwise need nested null checks
+String city = user.map(User::address)
+                  .map(Address::city)
+                  .orElse("N/A");
+```
+
+### Anti-patterns
+| Avoid | Why | Instead |
+|---|---|---|
+| `opt.get()` without checking | Throws `NoSuchElementException`; no better than a null check | `orElse`, `orElseThrow`, `map` |
+| `if (opt.isPresent()) { opt.get() }` | Just a null check with extra steps | `ifPresent` / `map` |
+| `Optional` as a field or method parameter | Not `Serializable`, extra object, clumsy API | Use `null` inside the class; return `Optional` from getters if useful |
+| `Optional<List<T>>` | Two kinds of "empty" | Return an empty list |
+| `orElse(expensiveCall())` | `expensiveCall()` runs **always**, even when a value is present | `orElseGet(() -> expensiveCall())` |
+| `Optional.of(maybeNull)` | Throws NPE if null | `Optional.ofNullable(maybeNull)` |
+
+### Interview-worthy nuance
+- `orElse` vs `orElseGet` is a favorite trick question: `orElse`'s argument is **always evaluated**; `orElseGet` calls the supplier **only when empty**.
+- Use `OptionalInt`, `OptionalLong` and `OptionalDouble` for primitives to avoid boxing. `IntStream.max()` returns `OptionalInt`.
+
+---
+
+## Q46: What are functional interfaces, lambdas, and method references?
+
+### Short answer
+A **functional interface** has exactly **one abstract method** (it can also have `default` and `static` methods). A **lambda** is a short way to write an implementation of that one method. A **method reference** (`Class::method`) is an even shorter lambda that just calls an existing method.
+
+### The core interfaces in `java.util.function`
+| Interface | Method | Shape | Example use |
+|---|---|---|---|
+| `Predicate<T>` | `test(T)` | `T → boolean` | `filter` |
+| `Function<T,R>` | `apply(T)` | `T → R` | `map` |
+| `Consumer<T>` | `accept(T)` | `T → void` | `forEach` |
+| `Supplier<T>` | `get()` | `() → T` | `orElseGet`, `generate` |
+| `UnaryOperator<T>` | `apply(T)` | `T → T` | `replaceAll` |
+| `BinaryOperator<T>` | `apply(T,T)` | `(T,T) → T` | `reduce` |
+| `BiFunction<T,U,R>` | `apply(T,U)` | `(T,U) → R` | `Map.merge`, `compute` |
+
+Primitive versions such as `IntPredicate` and `ToIntFunction` avoid boxing.
+
+### Four kinds of method reference
+```java
+String::valueOf          // static method           x -> String.valueOf(x)
+str::equals              // method of a given object x -> str.equals(x)
+String::toUpperCase      // method of the argument   s -> s.toUpperCase()
+ArrayList::new           // constructor              () -> new ArrayList<>()
+```
+
+### Lambda vs anonymous class
+| | Anonymous class | Lambda |
+|---|---|---|
+| `this` refers to | the anonymous class object | the **enclosing** class |
+| Compiled to | a separate `.class` file (`Outer$1.class`) | `invokedynamic`; the class is created at runtime by `LambdaMetafactory` |
+| Can have state / several methods | Yes | No |
+| Captured local variables | must be effectively final | must be effectively final |
+
+### Why captured variables must be "effectively final"
+A lambda gets a **copy** of a local variable, because the lambda may run later or on another thread, after the method's stack frame is gone. If the variable could change, the copy and the original would disagree. Java prevents that by not allowing changes.
+
+```java
+int count = 0;
+list.forEach(x -> count++);   // Compile error: count must be effectively final
+```
+
+### Interview-worthy nuance
+- `@FunctionalInterface` is optional. It only makes the compiler check that there is exactly one abstract method.
+- `Runnable`, `Callable` and `Comparator` are functional interfaces too. `Comparator` has two abstract-looking methods, but `equals` comes from `Object`, so it doesn't count.
+
+---
+
+## Q47: `reduce` vs `collect`, and stateless vs stateful operations
+
+### Short answer
+- `reduce` combines elements into **one immutable value** by repeatedly applying a function (sum, max, product).
+- `collect` is a **mutable reduction**: it adds elements into a **container** (`List`, `Map`, `StringBuilder`). Use it whenever the result is a collection or a string; using `reduce` for that creates a new object at every step.
+- **Stateless** operations (`filter`, `map`) look at one element at a time. **Stateful** operations (`sorted`, `distinct`, `limit`, `skip`) must remember earlier elements, which costs memory and hurts parallel performance.
+
+### `reduce` forms
+```java
+int sum = nums.stream().reduce(0, Integer::sum);                  // identity + accumulator
+Optional<Integer> max = nums.stream().reduce(Integer::max);       // no identity → Optional
+int totalLen = words.stream().reduce(0,
+        (acc, w) -> acc + w.length(),    // accumulator
+        Integer::sum);                   // combiner (used in parallel)
+```
+
+### Why not `reduce` into a list?
+```java
+// Bad: creates a new list at every step, O(n²)
+List<String> all = words.stream().reduce(new ArrayList<>(),
+    (list, w) -> { List<String> n = new ArrayList<>(list); n.add(w); return n; },
+    (a, b) -> { List<String> n = new ArrayList<>(a); n.addAll(b); return n; });
+
+// Good: one container per thread, merged at the end
+List<String> all = words.stream().collect(Collectors.toList());
+
+// What collect does, written out by hand:
+ArrayList<String> all = words.stream().collect(
+    ArrayList::new,      // supplier:    makes a new container (one per parallel chunk)
+    ArrayList::add,      // accumulator: adds one element to the container
+    ArrayList::addAll);  // combiner:    merges two containers
+```
+
+### Stateless vs stateful
+| Stateless | Stateful |
+|---|---|
+| `filter`, `map`, `flatMap`, `peek` | `sorted`, `distinct`, `limit`, `skip` |
+| One element at a time, no buffer | May need to **buffer the whole stream** (`sorted`) |
+| Parallelizes very well | Costly in parallel (needs ordering or coordination) |
+
+### Interview-worthy nuance
+- `sum()`, `average()` and `max()` on `IntStream` are ready-made reductions, so you rarely need `reduce` for numbers.
+- **Don't write your own stateful lambdas**, for example a lambda that updates an outside `Set` to remove duplicates. The result is wrong in parallel and unpredictable in sequential. Use `distinct()` or a collector.
+
+---
+
+## Q48: Common stream coding questions (practice set)
+
+### Short answer
+These are the stream one-liners asked most often in live-coding rounds.
+
+```java
+// 1. Frequency of each character
+Map<Character, Long> freq = str.chars()
+    .mapToObj(c -> (char) c)
+    .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+
+// 2. First non-repeated character
+Optional<Character> first = str.chars().mapToObj(c -> (char) c)
+    .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()))
+    .entrySet().stream()
+    .filter(e -> e.getValue() == 1)
+    .map(Map.Entry::getKey)
+    .findFirst();
+
+// 3. Duplicate elements in a list
+Set<Integer> seen = new HashSet<>();
+Set<Integer> dups = nums.stream().filter(n -> !seen.add(n)).collect(Collectors.toSet());   // sequential only
+// Without outside state (safe in parallel):
+Set<Integer> dups2 = nums.stream()
+    .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+    .entrySet().stream().filter(e -> e.getValue() > 1)
+    .map(Map.Entry::getKey).collect(Collectors.toSet());
+
+// 4. Second-highest number
+Optional<Integer> second = nums.stream().distinct()
+    .sorted(Comparator.reverseOrder()).skip(1).findFirst();
+
+// 5. Highest-paid employee per department
+Map<String, Optional<Employee>> topPaid = emps.stream()
+    .collect(Collectors.groupingBy(Employee::dept,
+             Collectors.maxBy(Comparator.comparingDouble(Employee::salary))));
+
+// 6. Sort employees by salary descending, then by name
+List<Employee> sorted = emps.stream()
+    .sorted(Comparator.comparingDouble(Employee::salary).reversed()
+            .thenComparing(Employee::name))
+    .toList();
+
+// 7. Join names into a comma-separated string
+String names = emps.stream().map(Employee::name).collect(Collectors.joining(", "));
+
+// 8. Sum of squares of even numbers
+int sum = nums.stream().filter(n -> n % 2 == 0).mapToInt(n -> n * n).sum();
+
+// 9. Flatten a list of lists
+List<Integer> flat = nested.stream().flatMap(List::stream).toList();
+
+// 10. Longest string
+Optional<String> longest = words.stream().max(Comparator.comparingInt(String::length));
+```
+
+### Interview-worthy nuance
+- Answer 3's first version uses an outside `HashSet`. That is fine in a sequential stream, but say out loud that it is **not safe in parallel**. Interviewers like hearing that.
+- `str.chars()` returns an `IntStream`, so `mapToObj(c -> (char) c)` is needed to get `Character` objects.

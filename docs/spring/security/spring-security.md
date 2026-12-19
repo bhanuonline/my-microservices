@@ -29,6 +29,25 @@ Study guide for interview + concept clarity. Sequenced from big-picture → mech
 21. [Interview Q&A](#21-interview-qa)
 22. [Recommended learning path](#22-recommended-learning-path)
 
+**Part 2 — Architecture deep dive**
+
+23. [Why Spring Security? (vs writing your own)](#23-why-spring-security-vs-writing-your-own)
+24. [Complete architecture — one big picture](#24-complete-architecture--one-big-picture)
+25. [Login sequence diagram (step by step)](#25-login-sequence-diagram-step-by-step)
+26. [The `Authentication` object — before and after login](#26-the-authentication-object--before-and-after-login)
+27. [`ProviderManager` and providers — class relationship](#27-providermanager-and-providers--class-relationship)
+28. [`ExceptionTranslationFilter` — who decides 401 vs 403](#28-exceptiontranslationfilter--who-decides-401-vs-403)
+29. [Authorization in Spring Security 6 — `AuthorizationManager`](#29-authorization-in-spring-security-6--authorizationmanager)
+30. [`SecurityContextHolder` and ThreadLocal](#30-securitycontextholder-and-threadlocal)
+31. [Tomcat + DispatcherServlet integration](#31-tomcat--dispatcherservlet-integration)
+32. [What Spring Boot auto-configures (exactly)](#32-what-spring-boot-auto-configures-exactly)
+33. [JWT flow inside Spring Security](#33-jwt-flow-inside-spring-security)
+34. [OAuth2 authorization-code flow](#34-oauth2-authorization-code-flow)
+35. [Extension points — everything can be replaced](#35-extension-points--everything-can-be-replaced)
+36. [Most important interfaces](#36-most-important-interfaces)
+37. [Interview Q&A — "Why does X exist?"](#37-interview-qa--why-does-x-exist)
+38. [Cheat sheet + final one-liner](#38-cheat-sheet--final-one-liner)
+
 ---
 
 ## 1. The one key idea
@@ -150,28 +169,49 @@ Tomcat
 └────────────────────────────────────┘
    │
    ▼
-DisableEncodeUrlFilter
+DisableEncodeUrlFilter                 (don't put session id in URLs)
    │
    ▼
-SecurityContextHolderFilter
+SecurityContextHolderFilter            (load SecurityContext from session)
    │
    ▼
-HeaderWriterFilter
+HeaderWriterFilter                     (security headers: X-Frame-Options, HSTS...)
    │
    ▼
-CsrfFilter
+CorsFilter                             (only if .cors() configured)
    │
    ▼
-LogoutFilter
+CsrfFilter                             (check CSRF token on POST/PUT/DELETE)
    │
    ▼
-UsernamePasswordAuthenticationFilter
+LogoutFilter                           (handles POST /logout)
    │
    ▼
-AnonymousAuthenticationFilter
+UsernamePasswordAuthenticationFilter   (handles POST /login — formLogin)
    │
    ▼
-AuthorizationFilter
+BearerTokenAuthenticationFilter        (Authorization: Bearer <JWT> — oauth2ResourceServer)
+   │
+   ▼
+BasicAuthenticationFilter              (Authorization: Basic ... — httpBasic)
+   │
+   ▼
+RequestCacheAwareFilter                (restore saved request after login)
+   │
+   ▼
+SecurityContextHolderAwareRequestFilter (request.isUserInRole() etc. work)
+   │
+   ▼
+RememberMeAuthenticationFilter         (only if .rememberMe())
+   │
+   ▼
+AnonymousAuthenticationFilter          (no user yet? put "anonymousUser")
+   │
+   ▼
+ExceptionTranslationFilter             (catch exceptions → 401 / 403 / redirect)
+   │
+   ▼
+AuthorizationFilter                    (URL rules: permitAll, hasRole...)
    │
    ▼
 DispatcherServlet
@@ -485,6 +525,8 @@ Controller runs   403 Forbidden (or redirect)
 - **`UnanimousBased`** — all voters must agree
 
 Most apps never touch this — the defaults work fine. Interview-worthy to know it exists.
+
+> ⚠️ **Spring Security 6 update:** `AccessDecisionManager` and voters are **deprecated**. The modern way is `AuthorizationFilter` + **`AuthorizationManager`**. In an interview, say the new way first and mention voters as the old way. See [section 29](#29-authorization-in-spring-security-6--authorizationmanager).
 
 ---
 
@@ -978,3 +1020,676 @@ Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     bean.addUrlPatterns("/api/*");  // only for /api/*
     return bean;
     }
+
+---
+---
+
+# Part 2 — Architecture Deep Dive
+
+---
+
+## 23. Why Spring Security? (vs writing your own)
+
+Spring Security is a security framework that provides:
+
+| Feature | One line |
+|---|---|
+| Authentication | Who are you? |
+| Authorization | Are you allowed? |
+| Session Management | Remember the user between requests, stop session fixation |
+| CSRF Protection | Stop other sites from posting with your cookie |
+| Password Encoding | BCrypt/Argon2, never plain text |
+| Remember Me | Stay logged in after the browser closes |
+| OAuth2 | Authorization Server, Resource Server, Client |
+| JWT | Validate Bearer tokens |
+| LDAP | Login with company directory / Active Directory |
+| Method Security | `@PreAuthorize` on Java methods |
+
+**Why not write it yourself with an interceptor + `if` checks?**
+
+| Writing your own | Spring Security |
+|---|---|
+| Security `if`s mixed into controllers | Separate layer, runs **before** the controller |
+| Easy to forget one endpoint | `anyRequest().authenticated()` = **secure by default** |
+| You must know every attack (session fixation, CSRF, timing attacks, header injection) | Years of fixes built in |
+| One login type | Plug in many: form, Basic, JWT, OAuth2, LDAP, SAML |
+
+> **Security first, business logic later.** The controller only runs if security said yes.
+
+---
+
+## 24. Complete architecture — one big picture
+
+```
+                 ┌──────────────┐
+                 │   Browser    │
+                 └──────┬───────┘
+                        │ HTTP request
+                        ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ TOMCAT (servlet container)                                           │
+│                                                                      │
+│  Servlet filter chain:                                               │
+│   CharacterEncodingFilter → ... → DelegatingFilterProxy → ...        │
+│                                         │                            │
+│   ┌─────────────────────────────────────▼─────────────────────────┐  │
+│   │ SPRING SECURITY (a Spring bean)                               │  │
+│   │                                                               │  │
+│   │  FilterChainProxy ("springSecurityFilterChain")               │  │
+│   │     │  picks FIRST matching SecurityFilterChain               │  │
+│   │     ▼                                                         │  │
+│   │  SecurityFilterChain #1 (/api/**)   SecurityFilterChain #2    │  │
+│   │     │                                (/**)                    │  │
+│   │     ▼                                                         │  │
+│   │  SecurityContextHolderFilter → CsrfFilter → LogoutFilter      │  │
+│   │  → Authentication filters ───────────┐                        │  │
+│   │  → AnonymousAuthenticationFilter     │                        │  │
+│   │  → ExceptionTranslationFilter        ▼                        │  │
+│   │  → AuthorizationFilter      AuthenticationManager             │  │
+│   │                              (ProviderManager)                │  │
+│   │                                 │                             │  │
+│   │                                 ▼                             │  │
+│   │                          AuthenticationProvider               │  │
+│   │                          ├ UserDetailsService → DB            │  │
+│   │                          └ PasswordEncoder                    │  │
+│   │                                 │                             │  │
+│   │                                 ▼                             │  │
+│   │                       SecurityContextHolder (ThreadLocal)     │  │
+│   └───────────────────────────────┬───────────────────────────────┘  │
+│                                   ▼                                  │
+│   DispatcherServlet → HandlerMapping → Controller → Service → Repo   │
+└──────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+                                 Database
+```
+
+---
+
+## 25. Login sequence diagram (step by step)
+
+`POST /login` with `username=bhanu&password=secret` (form login):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant T as Tomcat
+    participant D as DelegatingFilterProxy
+    participant F as FilterChainProxy
+    participant U as UsernamePasswordAuthenticationFilter
+    participant M as AuthenticationManager (ProviderManager)
+    participant P as DaoAuthenticationProvider
+    participant S as UserDetailsService
+    participant DB as Database
+    participant E as PasswordEncoder
+    participant H as SecurityContextHolder
+    participant SH as AuthenticationSuccessHandler
+
+    B->>T: POST /login (username, password)
+    T->>D: doFilter()
+    D->>F: delegate to Spring bean
+    F->>U: run matching chain's filters
+    U->>U: build UsernamePasswordAuthenticationToken (unauthenticated)
+    U->>M: authenticate(token)
+    M->>P: supports(token)? yes → authenticate(token)
+    P->>S: loadUserByUsername("bhanu")
+    S->>DB: SELECT user + roles
+    DB-->>S: row
+    S-->>P: UserDetails (hashed password, roles)
+    P->>E: matches(rawPassword, hash)
+    E-->>P: true
+    P-->>M: Authentication (authenticated, authorities)
+    M-->>U: Authentication (credentials erased)
+    U->>H: setContext(Authentication) + save in HttpSession
+    U->>SH: onAuthenticationSuccess()
+    SH-->>B: 302 redirect to saved URL or /dashboard
+```
+
+The same flow as plain text (if Mermaid doesn't render):
+
+```
+Browser ──POST /login──▶ Tomcat ──▶ DelegatingFilterProxy ──▶ FilterChainProxy
+                                                                  │
+                                         UsernamePasswordAuthenticationFilter
+                                         creates UsernamePasswordAuthenticationToken
+                                                                  │ authenticate()
+                                                       AuthenticationManager (ProviderManager)
+                                                                  │
+                                                       DaoAuthenticationProvider
+                                                ┌─────────────────┴──────────────────┐
+                                     UserDetailsService                       PasswordEncoder
+                                     loadUserByUsername() → DB                matches(raw, hash)
+                                                └─────────────────┬──────────────────┘
+                                                      Authentication (success)
+                                                                  │
+                                                   SecurityContextHolder + HttpSession
+                                                                  │
+                                                   AuthenticationSuccessHandler → 302 redirect
+```
+
+> ⚠️ **Common mistake:** after a successful `POST /login`, the request does **NOT** go to the DispatcherServlet or any controller. The filter **finishes the request itself** with a redirect (success handler) or `/login?error` (failure handler). Controllers run on the **next** request (`GET /dashboard`), which loads the user from the session.
+
+**On failure:** `BadCredentialsException` → `AuthenticationFailureHandler` → redirect `/login?error`. The authentication filter handles its own failure. `ExceptionTranslationFilter` is not involved here.
+
+---
+
+## 26. The `Authentication` object — before and after login
+
+`Authentication` is both the **input** to `authenticate()` and the **output**.
+
+```
+BEFORE (created by the filter)                AFTER (returned by provider)
+┌────────────────────────────────────┐        ┌───────────────────────────────────────┐
+│ UsernamePasswordAuthenticationToken│        │ UsernamePasswordAuthenticationToken   │
+│ principal   = "bhanu"  (String)    │  ───▶  │ principal   = UserDetails object      │
+│ credentials = "secret"             │        │ credentials = null  (erased!)         │
+│ authorities = []                   │        │ authorities = [ROLE_USER, ROLE_ADMIN] │
+│ authenticated = false              │        │ authenticated = true                  │
+│ details = IP, sessionId            │        │ details = IP, sessionId               │
+└────────────────────────────────────┘        └───────────────────────────────────────┘
+```
+
+| Field | Meaning |
+|---|---|
+| `principal` | Who: username before, `UserDetails` (or `Jwt`) after |
+| `credentials` | Proof: password. **Erased after login** (`ProviderManager.eraseCredentialsAfterAuthentication = true`) |
+| `authorities` | `Collection<GrantedAuthority>`: roles and permissions |
+| `details` | Extra info: remote IP, session id (`WebAuthenticationDetails`) |
+| `isAuthenticated()` | true only after a provider verified it |
+
+Different login types use different `Authentication` classes:
+
+| Login type | Authentication class |
+|---|---|
+| Form / Basic | `UsernamePasswordAuthenticationToken` |
+| JWT | `JwtAuthenticationToken` |
+| OAuth2 login | `OAuth2AuthenticationToken` |
+| Remember-me | `RememberMeAuthenticationToken` |
+| Not logged in | `AnonymousAuthenticationToken` |
+
+---
+
+## 27. `ProviderManager` and providers — class relationship
+
+```
+          «interface»
+     AuthenticationManager
+       authenticate(auth)
+               ▲
+               │ implements
+        ProviderManager ─────────────────────── parent AuthenticationManager (optional)
+               │ has List<AuthenticationProvider>          (asked if no provider matches)
+     ┌─────────┼──────────────┬────────────────────┬──────────────────────┐
+     ▼         ▼              ▼                    ▼                      ▼
+DaoAuthentication  JwtAuthentication   LdapAuthentication   RememberMeAuthentication  Your custom
+Provider           Provider            Provider             Provider                  Provider
+     │                  │                    │
+     ├ UserDetailsService  JwtDecoder        LDAP server
+     │   → Database        → JWKS public key
+     └ PasswordEncoder
+```
+
+**How `ProviderManager` picks a provider:**
+1. Loop through providers.
+2. `provider.supports(authentication.getClass())`? e.g. Dao supports `UsernamePasswordAuthenticationToken`, Jwt supports `BearerTokenAuthenticationToken`.
+3. First provider that returns a non-null `Authentication` wins.
+4. Throws `AuthenticationException` → stop, failure.
+5. No provider supports it → ask the parent → still none → `ProviderNotFoundException`.
+
+**Why this design:** you can support **many login types** in one app (DB users + LDAP + JWT) just by adding providers. The filters don't change.
+
+---
+
+## 28. `ExceptionTranslationFilter` — who decides 401 vs 403
+
+It sits **just before `AuthorizationFilter`**, wraps it in a try/catch, and turns security exceptions into HTTP responses.
+
+```
+ExceptionTranslationFilter
+   try {
+       chain.doFilter()   ──▶  AuthorizationFilter throws an exception?
+   } catch (...)
+           │
+  ┌────────┴───────────────────────────────────────┐
+  ▼                                                ▼
+AuthenticationException                    AccessDeniedException
+(not logged in)                                    │
+  │                                    ┌───────────┴────────────┐
+  │                                    ▼                        ▼
+  │                          user is ANONYMOUS          user is LOGGED IN
+  │                                    │                        │
+  ▼                                    ▼                        ▼
+1. RequestCache.saveRequest()  (same as left side)     AccessDeniedHandler
+2. AuthenticationEntryPoint                             → 403 Forbidden
+   → form login: 302 to /login                            (or custom JSON / page)
+   → REST/Basic/JWT: 401 Unauthorized
+```
+
+**Key points (interview-worthy):**
+- An **anonymous** user hitting a protected URL gets `AccessDeniedException` from `AuthorizationFilter`. The filter sees "anonymous" and treats it as **not authenticated**, so the user is sent to the entry point (401 or login page), **not** 403.
+- It only catches exceptions from filters **after** it (mainly `AuthorizationFilter`). Login failures in `UsernamePasswordAuthenticationFilter` are handled by that filter's `AuthenticationFailureHandler`.
+- Customise with `.exceptionHandling(ex -> ex.authenticationEntryPoint(...).accessDeniedHandler(...))`. angle-app does this for `/api/**` to return JSON.
+
+---
+
+## 29. Authorization in Spring Security 6 — `AuthorizationManager`
+
+```
+Request (user already logged in)
+        │
+        ▼
+AuthorizationFilter
+        │ reads Authentication from SecurityContextHolder
+        ▼
+RequestMatcherDelegatingAuthorizationManager
+        │ finds the first rule that matches the URL
+        │   /admin/**  → AuthorityAuthorizationManager.hasRole("ADMIN")
+        │   /public/** → permitAll
+        │   anyRequest → AuthenticatedAuthorizationManager
+        ▼
+AuthorizationDecision(granted = true / false)
+        │
+   ┌────┴─────┐
+ true       false → AccessDeniedException → ExceptionTranslationFilter → 401 / 403
+   │
+   ▼
+DispatcherServlet → Controller
+```
+
+**One interface, one method:**
+```java
+@FunctionalInterface
+public interface AuthorizationManager<T> {
+    AuthorizationDecision check(Supplier<Authentication> authentication, T object);
+}
+```
+
+**Custom rule example** (e.g. only during market hours):
+```java
+AuthorizationManager<RequestAuthorizationContext> marketHours = (auth, ctx) -> {
+    LocalTime now = LocalTime.now(ZoneId.of("Asia/Kolkata"));
+    boolean open = now.isAfter(LocalTime.of(9, 15)) && now.isBefore(LocalTime.of(15, 30));
+    return new AuthorizationDecision(open && auth.get().isAuthenticated());
+};
+
+http.authorizeHttpRequests(a -> a
+        .requestMatchers("/api/orders/**").access(marketHours)
+        .anyRequest().authenticated());
+```
+
+| Old (≤ 5.x) | New (6.x) |
+|---|---|
+| `FilterSecurityInterceptor` | `AuthorizationFilter` |
+| `AccessDecisionManager` + voters | `AuthorizationManager` |
+| `authorizeRequests()` | `authorizeHttpRequests()` |
+| `antMatchers()` / `mvcMatchers()` | `requestMatchers()` |
+| `@EnableGlobalMethodSecurity` | `@EnableMethodSecurity` |
+| `WebSecurityConfigurerAdapter` | `SecurityFilterChain` `@Bean` |
+
+---
+
+## 30. `SecurityContextHolder` and ThreadLocal
+
+```
+SecurityContextHolder
+   └── SecurityContext
+          └── Authentication
+                 ├── Principal    = "bhanu"
+                 ├── Credentials  = null (erased)
+                 └── Authorities  = [ROLE_ADMIN, ROLE_USER]
+```
+
+**Each request has its own thread, so each has its own context:**
+
+```
+Request 1 (bhanu)  ──▶ Tomcat Thread-A ──▶ ThreadLocal ──▶ SecurityContext(bhanu, ROLE_ADMIN)
+Request 2 (ravi)   ──▶ Tomcat Thread-B ──▶ ThreadLocal ──▶ SecurityContext(ravi,  ROLE_USER)
+                                    ▲
+                     users never see each other's authentication
+```
+
+**Lifecycle on one thread:**
+```
+request starts → SecurityContextHolderFilter loads context (session / token)
+              → filters + controller + service read SecurityContextHolder.getContext()
+request ends  → context CLEARED in finally{} (very important: Tomcat threads are pooled and reused)
+```
+
+**Storage strategies:**
+| Mode | Meaning |
+|---|---|
+| `MODE_THREADLOCAL` *(default)* | Only the current thread sees it |
+| `MODE_INHERITABLETHREADLOCAL` | Child threads created by this thread also see it |
+| `MODE_GLOBAL` | One context for the whole JVM (desktop apps only) |
+
+**Trap: `@Async` / thread pools lose the user.** A new thread has an empty context, so `getAuthentication()` returns `null`. Fix:
+```java
+@Bean
+Executor taskExecutor() {
+    ThreadPoolTaskExecutor pool = new ThreadPoolTaskExecutor();
+    pool.initialize();
+    return new DelegatingSecurityContextAsyncTaskExecutor(pool);  // copies context to worker thread
+}
+```
+
+**WebFlux (our api-gateway) has no ThreadLocal**, because one request can hop across threads. It uses `ReactiveSecurityContextHolder`, which stores the context in the **Reactor Context**.
+
+---
+
+## 31. Tomcat + DispatcherServlet integration
+
+**Two different filter chains exist:**
+```
+Tomcat's servlet filter chain                 (knows only jakarta.servlet.Filter)
+ ├─ CharacterEncodingFilter
+ ├─ ... other servlet filters
+ ├─ DelegatingFilterProxy  ◀── Spring Boot registers it (order -100), name "springSecurityFilterChain"
+ │        │
+ │        └──▶ FilterChainProxy (Spring bean) ──▶ Spring Security's own filters
+ │                                                  (Csrf, Authentication, Authorization...)
+ └─ ...
+        │
+        ▼
+DispatcherServlet  (the one servlet of Spring MVC)
+```
+
+**Why `DelegatingFilterProxy`?** Tomcat creates filters itself, **before** the Spring context is ready, and knows nothing about Spring beans. `DelegatingFilterProxy` is a plain servlet filter. On each request it looks up the bean named `springSecurityFilterChain` and calls it. It does **no security itself**, it is only a bridge.
+
+In Spring Boot: `SecurityFilterAutoConfiguration` registers `DelegatingFilterProxyRegistrationBean` → you never write `web.xml`.
+
+**DispatcherServlet is completely unaware of security.** By the time it runs:
+- the user is already authenticated and authorized
+- `SecurityContextHolder` already holds the `Authentication`
+
+So the controller just reads it:
+```java
+@GetMapping("/me")
+String me(Authentication auth,                         // full object
+          Principal principal,                         // just the name
+          @AuthenticationPrincipal UserDetails user) { // typed principal (or Jwt for JWT)
+    return auth.getName() + " " + auth.getAuthorities();
+}
+```
+
+```
+Tomcat → Spring Security → DispatcherServlet → HandlerMapping → Controller → @ResponseBody → JSON
+         (security)         (Spring MVC — never replaced by Spring Security)
+```
+
+---
+
+## 32. What Spring Boot auto-configures (exactly)
+
+| Auto-configuration | Creates | Backs off when you define |
+|---|---|---|
+| `SecurityAutoConfiguration` / `SpringBootWebSecurityConfiguration` | Default `SecurityFilterChain` (all authenticated, formLogin, httpBasic) | Your own `SecurityFilterChain` bean |
+| `UserDetailsServiceAutoConfiguration` | `InMemoryUserDetailsManager` with user `user` + random password (`{noop}` prefix) | `UserDetailsService`, `AuthenticationProvider`, `AuthenticationManager` bean (or OAuth2 / resource-server config) |
+| `SecurityFilterAutoConfiguration` | Registers `DelegatingFilterProxy` in Tomcat | — |
+| `@EnableWebSecurity` (added by Boot) | `FilterChainProxy`, `HttpSecurity` prototype, `AuthenticationConfiguration` | — |
+
+> ⚠️ **Correction to a common note:** Spring Boot does **not** create a `PasswordEncoder` bean. If you don't define one, Spring Security uses a `DelegatingPasswordEncoder` internally (reads `{bcrypt}`, `{noop}`... prefixes). The `AuthenticationManager` is built by Spring Security's `AuthenticationConfiguration` from your `UserDetailsService` + `PasswordEncoder` beans.
+
+---
+
+## 33. JWT flow inside Spring Security
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant AS as Auth Server
+    participant BF as BearerTokenAuthenticationFilter
+    participant JP as JwtAuthenticationProvider
+    participant JD as JwtDecoder
+    participant CV as JwtAuthenticationConverter
+    participant H as SecurityContextHolder
+    participant AF as AuthorizationFilter
+    participant CT as Controller
+
+    C->>AS: POST /oauth2/token (login / client credentials)
+    AS-->>C: access_token (JWT, signed with private key)
+    Note over C: stores token (memory / secure cookie)
+    C->>BF: GET /orders  Authorization: Bearer eyJ...
+    BF->>JP: authenticate(BearerTokenAuthenticationToken)
+    JP->>JD: decode(token)
+    JD->>JD: verify signature with JWKS public key (cached by kid), check exp / iss
+    JD-->>JP: Jwt (claims)
+    JP->>CV: convert(jwt) → scope/roles → authorities
+    CV-->>JP: JwtAuthenticationToken
+    JP-->>BF: authenticated
+    BF->>H: set Authentication (no session — stateless)
+    BF->>AF: continue chain
+    AF->>AF: hasAuthority("SCOPE_orders.read")?
+    AF->>CT: allowed
+    CT-->>C: 200 JSON
+```
+
+**Modern vs old way:**
+| Old tutorials | Modern Spring (use this) |
+|---|---|
+| Write `JwtFilter extends OncePerRequestFilter`, parse with jjwt, set context by hand | `.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))` + `spring.security.oauth2.resourceserver.jwt.issuer-uri` |
+
+Full JWT topic: [`docs/discussion/jwt/01-deep-dive.md`](../../discussion/jwt/01-deep-dive.md)
+
+---
+
+## 34. OAuth2 authorization-code flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User (Browser)
+    participant C as Client App (oauth2Login)
+    participant AS as Authorization Server
+    participant RS as Resource Server (API)
+
+    U->>C: GET /dashboard
+    C-->>U: 302 → AS /oauth2/authorize?client_id&redirect_uri&scope&code_challenge
+    U->>AS: login page (user types password HERE, not in client)
+    AS-->>U: 302 → C /login/oauth2/code?code=xyz
+    U->>C: GET /login/oauth2/code?code=xyz
+    C->>AS: POST /oauth2/token (code + client secret / PKCE verifier)  [back channel]
+    AS-->>C: access_token (JWT) + refresh_token (+ id_token if OIDC)
+    C->>RS: GET /api/data  Authorization: Bearer <access_token>
+    RS->>RS: Spring Security validates JWT (section 33)
+    RS-->>C: 200 data
+    C-->>U: dashboard page
+```
+
+| Spring piece | OAuth2 role | Config |
+|---|---|---|
+| Spring Authorization Server | Authorization Server | `spring-security-oauth2-authorization-server` |
+| Resource Server | API protecting data | `.oauth2ResourceServer(o -> o.jwt())` |
+| OAuth2 Client | App that logs the user in | `.oauth2Login()` |
+
+Grant types: **authorization code + PKCE** (users), **client credentials** (service-to-service), **refresh token**. Password and implicit grants are removed in OAuth 2.1.
+
+---
+
+## 35. Extension points — everything can be replaced
+
+**Can we override Spring Security? YES. Nearly every piece is an interface or a `@Bean`.**
+
+```
+               Request
+                  │
+     ┌────────────▼────────────┐
+     │ SecurityFilterChain     │ ◀── ① @Bean SecurityFilterChain (rules, which filters)
+     │                         │ ◀── ② addFilterBefore/After/At(customFilter)  (OncePerRequestFilter)
+     │  Authentication filter  │ ◀── ③ extend UsernamePasswordAuthenticationFilter /
+     │        │                │       AbstractAuthenticationProcessingFilter
+     │        ▼                │
+     │  AuthenticationManager  │ ◀── ④ @Bean AuthenticationManager
+     │        │                │
+     │  AuthenticationProvider │ ◀── ⑤ @Bean AuthenticationProvider (OTP, legacy system...)
+     │   ├ UserDetailsService  │ ◀── ⑥ @Bean UserDetailsService (load from JPA)
+     │   └ PasswordEncoder     │ ◀── ⑦ @Bean PasswordEncoder
+     │        │                │
+     │  success / failure      │ ◀── ⑧ AuthenticationSuccessHandler / FailureHandler
+     │        │                │
+     │  AuthorizationFilter    │ ◀── ⑨ AuthorizationManager (custom rule)
+     │        │                │
+     │  exceptions             │ ◀── ⑩ AuthenticationEntryPoint (401) / AccessDeniedHandler (403)
+     │  logout                 │ ◀── ⑪ LogoutHandler / LogoutSuccessHandler
+     └────────────┬────────────┘
+                  ▼
+             Controller          ◀── ⑫ @PreAuthorize / custom PermissionEvaluator
+```
+
+| # | Want to change | Replace / implement |
+|---|---|---|
+| 1 | URL rules, login types | `@Bean SecurityFilterChain` |
+| 2 | Extra check on every request (API key, 2FA, rate limit, correlation id) | `OncePerRequestFilter` + `addFilterBefore/After/At` |
+| 3 | New login request format (JSON login body) | Extend `UsernamePasswordAuthenticationFilter` |
+| 4 | Whole authentication process | `@Bean AuthenticationManager` |
+| 5 | How credentials are verified (OTP, external API) | `@Bean AuthenticationProvider` |
+| 6 | Where users come from | `@Bean UserDetailsService` |
+| 7 | Hash algorithm | `@Bean PasswordEncoder` |
+| 8 | What happens after login success / fail | `AuthenticationSuccessHandler` / `AuthenticationFailureHandler` |
+| 9 | Custom URL permission logic | `AuthorizationManager` |
+| 10 | 401 / 403 response format | `AuthenticationEntryPoint` / `AccessDeniedHandler` |
+| 11 | After logout | `LogoutSuccessHandler` |
+| 12 | Object-level permission (`hasPermission(#id,'Order','WRITE')`) | `PermissionEvaluator` |
+
+**Example ⑤ — custom `AuthenticationProvider`:**
+```java
+@Component
+public class OtpAuthenticationProvider implements AuthenticationProvider {
+
+    private final OtpService otpService;
+
+    public OtpAuthenticationProvider(OtpService otpService) { this.otpService = otpService; }
+
+    @Override
+    public Authentication authenticate(Authentication auth) {
+        String phone = auth.getName();
+        String otp = (String) auth.getCredentials();
+        if (!otpService.verify(phone, otp)) {
+            throw new BadCredentialsException("Invalid OTP");
+        }
+        return new UsernamePasswordAuthenticationToken(phone, null,
+                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+    }
+
+    @Override
+    public boolean supports(Class<?> type) {
+        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(type);
+    }
+}
+```
+
+**Example ② — custom filter in the chain:**
+```java
+public class ApiKeyFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        String key = req.getHeader("X-API-KEY");
+        if (key != null && isValid(key)) {
+            var auth = new UsernamePasswordAuthenticationToken("api-client", null,
+                    List.of(new SimpleGrantedAuthority("ROLE_API")));
+            SecurityContextHolder.getContext().setAuthentication(auth);
+        }
+        chain.doFilter(req, res);   // ALWAYS continue the chain
+    }
+}
+
+http.addFilterBefore(new ApiKeyFilter(), UsernamePasswordAuthenticationFilter.class);
+```
+> ⚠️ Don't also annotate it `@Component`, or Spring Boot registers it **again** in Tomcat's chain (see the "Spring Boot auto-registers any Filter" Q above).
+
+**Real examples in my projects:** angle-app `TwoFactorAuthenticationFilter`, `RateLimitFilter`, `CustomAuthenticationFailureHandler`, `CustomLogoutSuccessHandler`, `ApiAuthenticationEntryPoint`. api-gateway `ApiKeyAuthenticationConverter`, `AdminJwtAuthenticationConverter`.
+
+---
+
+## 36. Most important interfaces
+
+| Interface | Job | Default implementation |
+|---|---|---|
+| `Authentication` | Holds principal + credentials + authorities | `UsernamePasswordAuthenticationToken` |
+| `AuthenticationManager` | Entry point for `authenticate()` | `ProviderManager` |
+| `AuthenticationProvider` | Verifies one credential type | `DaoAuthenticationProvider` |
+| `UserDetails` | User record (username, hash, roles, locked, enabled) | `User` |
+| `UserDetailsService` | `loadUserByUsername()` | `InMemoryUserDetailsManager`, `JdbcUserDetailsManager` |
+| `GrantedAuthority` | One permission / role string | `SimpleGrantedAuthority` |
+| `PasswordEncoder` | `encode()`, `matches()` | `DelegatingPasswordEncoder` → `BCryptPasswordEncoder` |
+| `SecurityFilterChain` | Matcher + list of filters | `DefaultSecurityFilterChain` |
+| `SecurityContext` | Holds the `Authentication` | `SecurityContextImpl` |
+| `SecurityContextRepository` | Load / save context between requests | `HttpSessionSecurityContextRepository` |
+| `AuthorizationManager` | Allow / deny decision | `AuthorityAuthorizationManager` |
+| `AuthenticationEntryPoint` | Response when not logged in (401 / redirect) | `LoginUrlAuthenticationEntryPoint` |
+| `AccessDeniedHandler` | Response when not allowed (403) | `AccessDeniedHandlerImpl` |
+
+---
+
+## 37. Interview Q&A — "Why does X exist?"
+
+**Q: Why `DelegatingFilterProxy`?**
+> Tomcat knows only servlet filters, not Spring beans, and creates filters before the Spring context exists. `DelegatingFilterProxy` is a plain filter registered in Tomcat that, per request, looks up the Spring bean `springSecurityFilterChain` and delegates to it. It's a bridge and does no security itself.
+
+**Q: Why `FilterChainProxy`?**
+> It's the real entry point of Spring Security. It holds all `SecurityFilterChain`s, picks the first one matching the request, runs its filters, and also clears the `SecurityContext` at the end and applies the HTTP firewall (blocks malicious URLs). One bean registered in Tomcat instead of 15 separate filters.
+
+**Q: Why `AuthenticationManager`?**
+> One simple entry point (`authenticate()`) for all filters. The filters don't care *how* a credential is checked. It delegates to providers.
+
+**Q: Why `AuthenticationProvider`?**
+> To support many login mechanisms side by side (database, LDAP, JWT, OAuth2, SAML, OTP). Each provider says which `Authentication` type it `supports()`.
+
+**Q: Why `UserDetailsService`?**
+> It separates *loading the user* (DB, LDAP, API) from *checking the password*. You change the user source without touching authentication logic.
+
+**Q: Why `PasswordEncoder`?**
+> Passwords are never stored or compared as plain text. It hashes with salt (BCrypt) and compares safely.
+
+**Q: Why `SecurityContextHolder`?**
+> So any code on the current request thread (controller, service, audit) can get the logged-in user without passing it as a parameter. It's ThreadLocal, so each request is isolated.
+
+**Q: Why `OncePerRequestFilter`?**
+> A request can pass through the filter chain more than once (forward, include, error dispatch). `OncePerRequestFilter` guarantees your custom logic runs **once per request**, for example not validating the token twice.
+
+**Q: Why `ExceptionTranslationFilter`?**
+> It turns security exceptions into HTTP responses. Not authenticated → `AuthenticationEntryPoint` (401 / login redirect, saving the original request). Authenticated but denied → `AccessDeniedHandler` (403).
+
+**Q: How many filters does Spring Security have?**
+> 30+ filter types exist in total. A default chain uses about **15**. Which ones run depends on your config (`formLogin` adds `UsernamePasswordAuthenticationFilter`, `oauth2ResourceServer` adds `BearerTokenAuthenticationFilter`...). Turn on `logging.level.org.springframework.security=TRACE` to see the exact list at startup.
+
+**Q: After `POST /login` succeeds, does the controller run?**
+> No. The authentication filter ends the request with the success handler (redirect). Controllers run on the next request.
+
+**Q: Can we replace Spring Security components?**
+> Yes, nearly all of them: chain, provider, user service, encoder, handlers, entry point, authorization manager, filters (see section 35).
+
+---
+
+## 38. Cheat sheet + final one-liner
+
+```
+Tomcat
+  ↓
+DelegatingFilterProxy          bridge: Tomcat → Spring bean
+  ↓
+FilterChainProxy               picks first matching SecurityFilterChain
+  ↓
+Security Filters               SecurityContextHolder · CSRF · Logout · Auth filters · Anonymous
+  ↓                                                     · ExceptionTranslation · Authorization
+AuthenticationManager          (ProviderManager) — only when credentials are present
+  ↓
+AuthenticationProvider         Dao / Jwt / Ldap / custom
+  ↓
+UserDetailsService + PasswordEncoder
+  ↓
+SecurityContextHolder          ThreadLocal: Authentication(principal, authorities)
+  ↓
+AuthorizationFilter            AuthorizationManager: permitAll / hasRole / authenticated
+  ↓                            fail → ExceptionTranslationFilter → 401 / 403
+DispatcherServlet
+  ↓
+Controller → Service → Repository → Database
+```
+
+**Remember three numbers:** 401 = who are you? · 403 = not allowed · login POST = never reaches the controller.
+
+### Final interview one-liner
+> **Spring Security is a servlet-filter-based framework that intercepts every HTTP request before it reaches Spring MVC. Tomcat hands the request to `DelegatingFilterProxy`, which delegates to `FilterChainProxy`, which picks the matching `SecurityFilterChain`. Authentication filters pass credentials to the `AuthenticationManager`, which uses an `AuthenticationProvider` (`UserDetailsService` + `PasswordEncoder`, or a JWT decoder) and stores the result in the ThreadLocal `SecurityContextHolder`. `AuthorizationFilter` then checks access with an `AuthorizationManager`, and only if allowed does the request reach the `DispatcherServlet` and the controller.**

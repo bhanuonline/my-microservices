@@ -27,6 +27,8 @@
         <module>services/notification</module>
         <module>services/order-query</module>
         <module>services/product-query</module>
+        <module>services/partner-api</module>
+        <module>services/kafka-lab</module>
 
         <!-- BFF -->
         <module>bff/graphql-bff</module>

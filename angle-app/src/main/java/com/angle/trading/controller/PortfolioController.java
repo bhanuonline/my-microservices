@@ -21,6 +21,7 @@ import java.util.Map;
  *   POST /api/ai-picks/generate     → run Claude, save new picks, return summary
  *   POST /api/ai-picks/check        → run outcome tracker manually
  *   GET  /api/ai-picks              → list all picks (JSON)
+ *   GET  /api/ai-picks/overview     → picks + scorecard (JSON, for the React page)
  */
 @Controller
 @RequiredArgsConstructor
@@ -34,6 +35,14 @@ public class PortfolioController {
 
     @GetMapping("/portfolio")
     public String page(Model model) {
+        model.addAllAttributes(overview());
+        return "portfolio/index";
+    }
+
+    /** Picks from the last 180 days + scorecard. Shared by the page and the React API. */
+    @GetMapping("/api/ai-picks/overview")
+    @ResponseBody
+    public Map<String, Object> overview() {
         List<AiPickEntity> recent = repo.findRecent(Instant.now().minusSeconds(180L * 86400));
 
         long openCount   = recent.stream().filter(p -> "OPEN".equals(p.getStatus())).count();
@@ -47,14 +56,15 @@ public class PortfolioController {
                 .average().orElse(0.0);
         long winRate = (wonCount + lostCount) == 0 ? 0 : Math.round(100.0 * wonCount / (wonCount + lostCount));
 
-        model.addAttribute("picks",     recent);
-        model.addAttribute("openCount", openCount);
-        model.addAttribute("wonCount",  wonCount);
-        model.addAttribute("lostCount", lostCount);
-        model.addAttribute("expCount",  expCount);
-        model.addAttribute("winRate",   winRate);
-        model.addAttribute("avgReturn", BigDecimal.valueOf(avgReturn).setScale(2, java.math.RoundingMode.HALF_UP));
-        return "portfolio/index";
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("picks",     recent);
+        m.put("openCount", openCount);
+        m.put("wonCount",  wonCount);
+        m.put("lostCount", lostCount);
+        m.put("expCount",  expCount);
+        m.put("winRate",   winRate);
+        m.put("avgReturn", BigDecimal.valueOf(avgReturn).setScale(2, java.math.RoundingMode.HALF_UP));
+        return m;
     }
 
     // ---------- JSON API ----------

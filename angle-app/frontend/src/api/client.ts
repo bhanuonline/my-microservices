@@ -1,21 +1,24 @@
 import axios from 'axios'
+import { goToLogin } from '../lib/backend'
 
 /**
- * Base URL strategy:
- * - In dev: relative "/api" → Vite proxies to http://localhost:9010 (see vite.config.ts)
- * - In prod: set VITE_API_URL env var at build time to the deployed backend URL
+ * Calls Spring's /api/** with the browser's login session cookie.
+ *
+ * X-Requested-With tells Spring to answer a missing/expired login with a plain
+ * 401 (no Basic-auth browser popup) — see ApiAuthenticationEntryPoint.
+ * On 401 we send the user to the Spring login page.
  */
-const baseURL = import.meta.env.VITE_API_URL ?? '/api'
-
 export const api = axios.create({
-  baseURL,
-  timeout: 10_000
+  baseURL: '/api',
+  timeout: 15_000,
+  withCredentials: true,
+  headers: { 'X-Requested-With': 'XMLHttpRequest' }
 })
 
-// Later (when OAuth lands) we'll attach the JWT here on every request:
-//
-// api.interceptors.request.use((config) => {
-//   const token = localStorage.getItem('token')
-//   if (token) config.headers.Authorization = `Bearer ${token}`
-//   return config
-// })
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err?.response?.status === 401) goToLogin()
+    return Promise.reject(err)
+  }
+)

@@ -1,0 +1,974 @@
+{
+  "components" : {
+    "headers" : {
+      "ETag" : {
+        "description" : "Strong entity tag of the returned representation. Send it back in If-Match / If-None-Match.",
+        "schema" : {
+          "example" : "\"3\"",
+          "type" : "string"
+        }
+      },
+      "X-Request-Id" : {
+        "description" : "Correlation id of this request; equals `traceId` in error bodies. Send your own to correlate.",
+        "schema" : {
+          "example" : "6c4f8c7e-2b1a-4e4b-9f53-9a1f0d1b2c3d",
+          "type" : "string"
+        }
+      }
+    },
+    "responses" : {
+      "BadRequest" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Malformed request, unknown/read-only field or invalid parameter (GEN-400-*)"
+      },
+      "Conflict" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Duplicate (PRD-409-001) or concurrent modification (GEN-409-001)"
+      },
+      "Forbidden" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Authenticated, but the token lacks the scope (SEC-403-001) or the account lacks the role (SEC-403-002)"
+      },
+      "InternalError" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Unexpected error; quote traceId to support (GEN-500-001)"
+      },
+      "NotAcceptable" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "The Accept header excludes application/json (GEN-406-001)"
+      },
+      "NotFound" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "The resource does not exist, was deleted, or belongs to another partner (e.g. PRD-404-001)"
+      },
+      "PreconditionFailed" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "If-Match does not match the current ETag; re-fetch and retry (GEN-412-001)"
+      },
+      "PreconditionRequired" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "If-Match header is required for this operation (GEN-428-001)"
+      },
+      "TooManyRequests" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Rate limit exceeded (GEN-429-001) or too many active jobs (JOB-429-001). Wait Retry-After seconds. Every response carries RateLimit-Policy and RateLimit headers."
+      },
+      "Unauthorized" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Missing, invalid or expired credentials (SEC-401-*). See WWW-Authenticate."
+      },
+      "UnprocessableEntity" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Field validation (GEN-422-001) or business rule (PRD-422-*) failed"
+      },
+      "UnsupportedMediaType" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Wrong Content-Type (GEN-415-001)"
+      }
+    },
+    "schemas" : {
+      "ApiRoot" : {
+        "description" : "API entry point",
+        "properties" : {
+          "links" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "name" : {
+            "example" : "Partner API",
+            "type" : "string"
+          },
+          "version" : {
+            "example" : "v1",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreateProductRequest" : {
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "[A-Z][A-Z_]*",
+            "type" : "string"
+          },
+          "description" : {
+            "example" : "16-inch laptop, 32 GB RAM",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 16",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "sku" : {
+            "description" : "Upper-case letters, digits and dashes. Cannot be changed later.",
+            "example" : "LAP-PRO-16",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "pattern" : "[A-Z0-9][A-Z0-9-]*",
+            "type" : "string"
+          },
+          "status" : {
+            "default" : "DRAFT",
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "DRAFT",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 10,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "name", "price", "sku", "stockQuantity" ],
+        "type" : "object"
+      },
+      "CursorLinks" : {
+        "properties" : {
+          "next" : {
+            "type" : "string"
+          },
+          "self" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CursorMeta" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "limit" : {
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CursorPageProduct" : {
+        "description" : "A cursor-paginated slice of results",
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Product"
+            },
+            "type" : "array"
+          },
+          "links" : {
+            "$ref" : "#/components/schemas/CursorLinks"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/CursorMeta"
+          }
+        },
+        "type" : "object"
+      },
+      "FieldViolation" : {
+        "description" : "A single invalid field or parameter",
+        "properties" : {
+          "field" : {
+            "example" : "price.amount",
+            "type" : "string"
+          },
+          "message" : {
+            "example" : "must be greater than or equal to 0",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Money" : {
+        "description" : "Amount in the currency's **minor units** (integer): 1250 INR = ₹12.50, 1250 JPY = ¥1250.",
+        "properties" : {
+          "amountMinor" : {
+            "description" : "Integer amount in minor units (cents, paise…)",
+            "example" : 12999900,
+            "format" : "int64",
+            "maximum" : 999999999999999,
+            "type" : "integer"
+          },
+          "currency" : {
+            "example" : "INR",
+            "pattern" : "^[A-Z]{3}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountMinor", "currency" ],
+        "type" : "object"
+      },
+      "MoneyPatch" : {
+        "description" : "Partial money: omitted members keep their value.",
+        "properties" : {
+          "amountMinor" : {
+            "example" : 119900,
+            "format" : "int64",
+            "maximum" : 999999999999999,
+            "type" : "integer"
+          },
+          "currency" : {
+            "example" : "INR",
+            "pattern" : "^[A-Z]{3}$",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Problem" : {
+        "description" : "RFC 9457 problem details (application/problem+json)",
+        "properties" : {
+          "detail" : {
+            "example" : "1 field(s) failed validation",
+            "type" : "string"
+          },
+          "errorCode" : {
+            "example" : "GEN-422-001",
+            "type" : "string"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FieldViolation"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "example" : "/v1/products",
+            "type" : "string"
+          },
+          "status" : {
+            "example" : 422,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "example" : "2026-12-16T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "example" : "Validation failed",
+            "type" : "string"
+          },
+          "traceId" : {
+            "example" : "6c4f8c7e-2b1a-4e4b-9f53-9a1f0d1b2c3d",
+            "type" : "string"
+          },
+          "type" : {
+            "example" : "https://api.example.com/problems/validation-failed",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Product" : {
+        "description" : "A product (v2 representation)",
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "example" : "2026-12-16T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "example" : "14-inch laptop, 16 GB RAM",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 14",
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "sku" : {
+            "example" : "LAP-PRO-14",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 25,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "example" : "2026-12-16T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProductPatch" : {
+        "description" : "Merge patch for a product: send only the members to change. `null` clears `description`.",
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "maxLength" : 60,
+            "pattern" : "[A-Z][A-Z_]*",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "nullable" : true,
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 14 (2026)",
+            "maxLength" : 200,
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/MoneyPatch"
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 5,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "basicAuth" : {
+        "description" : "Operator accounts, /internal/** only.",
+        "scheme" : "basic",
+        "type" : "http"
+      },
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "description" : "Paste an access token obtained from the token endpoint.",
+        "scheme" : "bearer",
+        "type" : "http"
+      },
+      "oauth2" : {
+        "description" : "OAuth2 client credentials. Your client must be registered for the partner-api audience.",
+        "flows" : {
+          "clientCredentials" : {
+            "scopes" : {
+              "orders.read" : "Read your orders",
+              "orders.write" : "Place orders and change their state",
+              "products.read" : "Read your products",
+              "products.write" : "Create, update and delete your products",
+              "reports.read" : "Generate and download order reports",
+              "webhooks.manage" : "Manage webhook subscriptions and read deliveries"
+            },
+            "tokenUrl" : "http://localhost:8095/oauth2/token"
+          }
+        },
+        "type" : "oauth2"
+      }
+    }
+  },
+  "info" : {
+    "contact" : {
+      "email" : "api-support@example.com",
+      "name" : "Partner Integration Team"
+    },
+    "description" : "Partner API **v2**. It contains the resources with breaking changes; everything else is unchanged and stays at **v1** (orders, reports, webhooks, imports). Authentication, scopes, rate limits, errors and ETags are identical in both versions.\n\n## What changed from v1 (products)\n| | v1 | v2 |\n|---|---|---|\n| Money | `{\"amount\":\"12.50\",\"currency\":\"INR\"}` | `{\"amountMinor\":1250,\"currency\":\"INR\"}` (integer minor units) |\n| Listing | `page`, `size`, `sort`, totals | `limit` + opaque `cursor`, newest first, no totals |\n| Update | `PUT` (full replace) or `PATCH` | `PATCH` (merge patch) only |\n\nThe **same products** are visible in both versions, with the same ids and ETags. You can migrate one call at a time. v1 products are deprecated and stop working on **2027-06-30**: see the migration guide.\n\n## Conventions\n* JSON, `camelCase` members, `null` members omitted. Timestamps ISO-8601 UTC.\n* Unknown request members are **rejected** (400 `GEN-400-002`).\n* `PATCH` and `DELETE` **require** `If-Match` (428 if missing, 412 if stale).\n* Errors are RFC 9457 `application/problem+json` with a stable `errorCode`.\n",
+    "license" : {
+      "name" : "Proprietary – partner use only"
+    },
+    "title" : "Partner API",
+    "version" : "v2"
+  },
+  "openapi" : "3.0.1",
+  "paths" : {
+    "/v2" : {
+      "get" : {
+        "description" : "Links to every top-level resource. Resources without a v2 are linked at their v1 URL.",
+        "operationId" : "getApiRoot",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiRoot"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ ],
+        "summary" : "API entry point",
+        "tags" : [ "Meta" ]
+      }
+    },
+    "/v2/products" : {
+      "get" : {
+        "description" : "Newest first. **Cursor pagination**: follow `links.next` (or pass `page.nextCursor` as `cursor`) until `page.hasMore` is false. Cursors are opaque, signed, and only valid with the filters they were issued for. No totals, and no gaps or duplicates while products are being created.\n\n**Required scope:** `products.read`",
+        "operationId" : "listProducts",
+        "parameters" : [ {
+          "description" : "Page size (1-100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Opaque cursor from page.nextCursor. Must be used with the same filters it was issued for.",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Status filter, comma-separated",
+          "example" : "ACTIVE,OUT_OF_STOCK",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+              "type" : "string"
+            },
+            "maxItems" : 4,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        }, {
+          "description" : "Category, exact match",
+          "example" : "ELECTRONICS",
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Name contains (case-insensitive)",
+          "example" : "laptop",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Currency filter (ISO 4217)",
+          "example" : "INR",
+          "in" : "query",
+          "name" : "currency",
+          "required" : false,
+          "schema" : {
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorPageProduct"
+                }
+              }
+            },
+            "description" : "A page of products",
+            "headers" : {
+              "Link" : {
+                "description" : "RFC 8288 `next` link",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "List products",
+        "tags" : [ "Products" ]
+      },
+      "post" : {
+        "description" : "Creates a product. The SKU must never have been used before, even by a deleted product.\n\n**Required scope:** `products.write`",
+        "operationId" : "createProduct",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Location" : {
+                "description" : "URL of the new product",
+                "schema" : {
+                  "format" : "uri",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Create a product",
+        "tags" : [ "Products" ]
+      }
+    },
+    "/v2/products/{id}" : {
+      "delete" : {
+        "description" : "Soft delete: the product disappears from the API (both versions), but its SKU can never be reused. Requires `If-Match`.\n\n**Required scope:** `products.write`",
+        "operationId" : "deleteProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412. ETags are shared with v1.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Delete a product",
+        "tags" : [ "Products" ]
+      },
+      "get" : {
+        "description" : "Returns the product and its `ETag`. Send `If-None-Match: <etag>` to get `304 Not Modified` when unchanged.\n\n**Required scope:** `products.read`",
+        "operationId" : "getProduct",
+        "parameters" : [ {
+          "description" : "ETag from a previous GET",
+          "in" : "header",
+          "name" : "If-None-Match",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Product id",
+          "example" : "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            },
+            "description" : "The product",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "304" : {
+            "description" : "Not modified since the ETag in If-None-Match"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get a product",
+        "tags" : [ "Products" ]
+      },
+      "patch" : {
+        "description" : "Applies an [RFC 7396 JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396): send only the members to change; `null` clears an optional member. Nested objects merge, so `{\"price\":{\"amountMinor\":900}}` keeps the currency. This is the only way to update a product in v2 (there is no `PUT`). `Content-Type` must be `application/merge-patch+json`. Requires `If-Match`.\n\n**Required scope:** `products.write`",
+        "operationId" : "updateProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412. ETags are shared with v1.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "examples" : {
+                "reprice" : {
+                  "description" : "reprice",
+                  "value" : {
+                    "price" : {
+                      "amountMinor" : 119900
+                    }
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            },
+            "description" : "Updated",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Update a product",
+        "tags" : [ "Products" ]
+      }
+    }
+  },
+  "tags" : [ {
+    "description" : "Product catalogue: create, read, update and list products",
+    "name" : "Products"
+  }, {
+    "description" : "API discovery",
+    "name" : "Meta"
+  } ]
+}

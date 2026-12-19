@@ -17,7 +17,8 @@ import java.util.*;
 /**
  * Candle Coverage page — shows per-instrument, per-interval data coverage.
  *
- *   GET /coverage  → HTML page
+ *   GET /coverage      → HTML page
+ *   GET /api/coverage  → same data as JSON (React page)
  */
 @Controller
 @RequiredArgsConstructor
@@ -46,6 +47,14 @@ public class CandleCoverageController {
 
     @GetMapping("/coverage")
     public String page(Model model) {
+        model.addAllAttributes(coverage());
+        return "coverage/index";
+    }
+
+    /** Rows + status counts. Shared by the page and the React API. */
+    @GetMapping("/api/coverage")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public Map<String, Object> coverage() {
         // All instruments (enabled + disabled)
         List<BiasInstrumentEntity> instruments = instrumentRepo.findAllByOrderByPriorityAscIdAsc();
 
@@ -126,15 +135,15 @@ public class CandleCoverageController {
         long old     = rows.stream().filter(r -> "OLD".equals(r.status())).count();
         long missing = rows.stream().filter(r -> "MISSING".equals(r.status())).count();
 
-        model.addAttribute("rows",    rows);
-        model.addAttribute("total",   total);
-        model.addAttribute("ok",      ok);
-        model.addAttribute("stale",   stale);
-        model.addAttribute("old",     old);
-        model.addAttribute("missing", missing);
-        model.addAttribute("today",   today);
-
-        return "coverage/index";
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("rows",    rows);
+        m.put("total",   total);
+        m.put("ok",      ok);
+        m.put("stale",   stale);
+        m.put("old",     old);
+        m.put("missing", missing);
+        m.put("today",   today);
+        return m;
     }
 
     private static Instant toInstant(Object o) {

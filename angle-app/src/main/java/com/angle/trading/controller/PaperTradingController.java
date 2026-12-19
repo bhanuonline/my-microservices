@@ -5,7 +5,10 @@ import com.angle.trading.paper.model.CreateSessionRequest;
 import com.angle.trading.paper.model.ManualEntryRequest;
 import com.angle.trading.paper.model.ManualExitRequest;
 import com.angle.trading.paper.model.SessionSnapshot;
+import com.angle.trading.strategy.StrategyRegistry;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Paper-trading session lifecycle.
@@ -30,6 +34,11 @@ import java.util.List;
  *
  *   POST /api/paper/sessions/{id}/stop
  *     Force-stops a session and closes any open position at the last price.
+ *
+ *   GET  /api/paper/strategies
+ *     Strategy names for the "New Session" dropdown (React page).
+ *
+ * Bad input (unknown session, missing symbolToken, …) → 400 {error}.
  */
 @RestController
 @RequestMapping("/api/paper")
@@ -37,6 +46,12 @@ import java.util.List;
 public class PaperTradingController {
 
     private final PaperTradingSessionManager manager;
+    private final StrategyRegistry strategyRegistry;
+
+    @GetMapping("/strategies")
+    public List<String> strategies() {
+        return strategyRegistry.availableNames().stream().sorted().toList();
+    }
 
     @PostMapping("/sessions")
     public SessionSnapshot create(@RequestBody CreateSessionRequest req) {
@@ -66,5 +81,10 @@ public class PaperTradingController {
     @PostMapping("/sessions/{id}/exit")
     public SessionSnapshot exit(@PathVariable String id, @RequestBody ManualExitRequest req) {
         return manager.manualExit(id, req.exitPrice());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> badRequest(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(Map.of("ok", false, "error", String.valueOf(e.getMessage())));
     }
 }

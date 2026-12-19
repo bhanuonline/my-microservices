@@ -72,4 +72,26 @@ public class PipelineController {
 
         return "admin/pipeline";
     }
+
+    /** JSON for the React Pipeline page (admin-only via /api/admin/**). */
+    @GetMapping("/api/admin/pipeline")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public java.util.Map<String, Object> overview() {
+        List<SignalEntity> open = signalService.findOpen();
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("regime",       regimeService.snapshot());
+        m.put("mtf",          mtfService.snapshot());
+        m.put("trailing",     trailingStopService.snapshot());
+        m.put("news",         newsCalendarService.snapshot());
+        m.put("newsEnabled",  newsProps.isEnabled());
+        m.put("newsSeverity", newsProps.getBlockSeverity());
+        m.put("stats",        pipelineStats.snapshot());
+        m.put("openCount",    open.size());
+        m.put("activeTrails", open.stream().filter(x -> x.getTrailUpdates() > 0).count());
+        m.put("activeNews",   newsCalendarService.active().stream()
+                .map(e -> java.util.Map.of("name", e.getName(), "severity", String.valueOf(e.getSeverity()),
+                        "dateTime", String.valueOf(e.getDateTime())))
+                .toList());
+        return m;
+    }
 }

@@ -1,0 +1,59 @@
+/* Generated from /private/tmp/claude-501/s/901222014790/scratchpad/users-all.css: scoped under .usr-page. Edit freely. */
+.usr-page .u-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px; }
+.usr-page .u-head h1 { margin:0; font-size:24px; font-weight:700; letter-spacing:-.02em; }
+.usr-page .u-head .sub { font-size:13px; color:var(--muted); margin:4px 0 0; }
+.usr-page .u-head code { font-family:'IBM Plex Mono', monospace; background:var(--hair); padding:1px 6px; border-radius:4px; font-size:12.5px; }
+.usr-page .u-btn { padding:8px 14px; font:600 12.5px 'Inter',sans-serif; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:8px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+.usr-page .u-btn:hover { border-color:var(--primary); color:var(--primary); }
+.usr-page .u-btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+.usr-page .u-btn.primary:hover { background:color-mix(in srgb, var(--primary) 85%, black); color:#fff; }
+.usr-page .u-flash { padding:10px 14px; border-radius:8px; margin-bottom:16px; font-size:13px; font-weight:500; }
+.usr-page .u-flash.ok { background:var(--good-2); color:var(--good); border-left:3px solid var(--good); }
+.usr-page .u-flash.err { background:var(--bad-2); color:var(--bad); border-left:3px solid var(--bad); }
+.usr-page .u-table { width:100%; border-collapse:separate; border-spacing:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:13px; }
+.usr-page .u-table th, .usr-page .u-table td { padding:11px 14px; text-align:left; border-bottom:1px solid var(--hair); }
+.usr-page .u-table th { background:var(--bg); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.usr-page .u-table tbody tr:last-child td { border-bottom:0; }
+.usr-page .u-table tbody tr:hover { background:color-mix(in srgb, var(--primary) 3%, transparent); }
+.usr-page .u-username { font-weight:600; }
+.usr-page .u-mono { font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted); }
+.usr-page .u-empty { text-align:center; padding:40px; color:var(--faint); font-style:italic; }
+.usr-page .u-role-chip { padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:.05em; }
+.usr-page .u-role-chip.admin { background:var(--primary-2); color:var(--primary); }
+.usr-page .u-role-chip.user { background:var(--hair); color:var(--muted); }
+.usr-page .u-status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:1px; }
+.usr-page .u-status-dot.on { background:var(--good); }
+.usr-page .u-status-dot.off { background:var(--bad); }
+.usr-page .u-lock-chip { margin-left:6px; padding:2px 7px; border-radius:999px; background:var(--bad-2); color:var(--bad); font-size:10.5px; font-weight:700; letter-spacing:.03em; }
+.usr-page .u-fail-count { margin-left:6px; padding:2px 7px; border-radius:999px; background:color-mix(in srgb, var(--warn, orange) 15%, transparent); color:var(--warn, orange); font-size:10.5px; font-weight:700; letter-spacing:.03em; }
+.usr-page .u-actions { text-align:right; white-space:nowrap; }
+.usr-page .u-actions > * { margin-left:4px; vertical-align:middle; }
+.usr-page .u-icon-btn { background:transparent; border:0; cursor:pointer; font-size:15px; padding:3px 6px; border-radius:4px; }
+.usr-page .u-icon-btn:hover { background:var(--hair); }
+.usr-page .u-icon-btn.danger:hover { background:var(--bad-2); }
+.usr-page .u-note { margin-top:16px; padding:10px 14px; background:color-mix(in srgb, var(--info) 5%, transparent); border-left:3px solid var(--info); border-radius:0 6px 6px 0; font-size:12.5px; color:var(--ink); }
+.usr-page .u-note a { color:var(--primary); font-weight:600; text-decoration:none; }
+.usr-page .u-note a:hover { text-decoration:underline; }
+.usr-page .u-form { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px 26px; max-width:560px; display:grid; gap:16px; }
+.usr-page .u-form label { display:grid; gap:6px; font-size:12.5px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+.usr-page .u-form input[type=text], .usr-page .u-form input[type=email], .usr-page .u-form input[type=password], .usr-page .u-form select { padding:9px 12px; font:inherit; font-size:14px; font-weight:400; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:7px; text-transform:none; letter-spacing:0; }
+.usr-page .u-form input:disabled { background:var(--hair); color:var(--muted); cursor:not-allowed; }
+.usr-page .u-form input:focus, .usr-page .u-form select:focus { outline:none; border-color:var(--primary); }
+.usr-page .u-hint { font-size:11px; color:var(--faint); text-transform:none; letter-spacing:0; font-weight:400; }
+.usr-page .u-optional { font-size:11px; color:var(--faint); font-weight:400; }
+.usr-page .u-checkbox { display:flex; align-items:center; gap:8px; text-transform:none; letter-spacing:0; font-weight:500; color:var(--ink); font-size:13.5px; padding:8px 0; }
+.usr-page .u-checkbox input { width:16px; height:16px; cursor:pointer; }
+.usr-page .u-actions-row { display:flex; justify-content:flex-end; gap:10px; margin-top:8px; padding-top:16px; border-top:1px solid var(--hair); }
+.usr-page .au-filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; align-items:end; }
+.usr-page .au-filters label { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+.usr-page .au-filters input, .usr-page .au-filters select { padding:7px 10px; font:inherit; font-size:13px; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:7px; }
+.usr-page .au-filters input:focus, .usr-page .au-filters select:focus { outline:none; border-color:var(--primary); }
+.usr-page .au-chip-ok { background:var(--good-2); color:var(--good); }
+.usr-page .au-chip-bad { background:var(--bad-2); color:var(--bad); }
+.usr-page .au-chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:.05em; }
+.usr-page .au-reason { font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted); background:var(--hair); padding:1px 6px; border-radius:4px; }
+.usr-page .au-ua { font-size:11.5px; color:var(--muted); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.usr-page .au-flag { font-size:11px; margin-left:4px; }
+.usr-page .au-page { display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:12.5px; color:var(--muted); }
+.usr-page .au-page a { color:var(--primary); text-decoration:none; margin:0 6px; }
+.usr-page .au-page a:hover { text-decoration:underline; }

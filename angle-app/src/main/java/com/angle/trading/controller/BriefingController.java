@@ -20,6 +20,7 @@ import java.util.Map;
  *   GET  /briefing                    → latest briefing (HTML)
  *   GET  /briefing/history            → 30-day history (HTML)
  *   GET  /api/briefing/latest         → latest as JSON
+ *   GET  /api/briefing/overview       → latest + history (JSON, for the React page)
  *   POST /api/briefing/generate       → force generation now
  */
 @Controller
@@ -34,6 +35,15 @@ public class BriefingController {
         model.addAttribute("latest",  latest);
         model.addAttribute("history", service.history());
         return "briefing/index";
+    }
+
+    @GetMapping("/api/briefing/overview")
+    @ResponseBody
+    public Map<String, Object> overview() {
+        Map<String, Object> m = new java.util.HashMap<>();   // HashMap: latest may be null
+        m.put("latest",  service.latest());
+        m.put("history", service.history());
+        return m;
     }
 
     @GetMapping("/api/briefing/latest")

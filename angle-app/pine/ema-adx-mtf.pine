@@ -1,0 +1,366 @@
+//@version=6
+// ─────────────────────────────────────────────────────────────────────────────
+// EMA 9/21 + MA + ADX · Multi-timeframe (5m / 15m) · Support / Resistance · Signals
+//
+// • Price chart : EMA 9 & 21 (chart timeframe), MA 50 & 200, EMA 9/21 of TF 1 & TF 2,
+//                 pivot support/resistance, previous-day high/low, BUY/SELL labels
+//                 with ATR stop-loss and target.
+// • Own pane    : ADX, +DI, −DI with 20 / 25 guide lines.
+// • Dashboard   : trend & ADX on chart TF, TF 1 and TF 2, last signal, nearest S/R.
+//
+// BUY  = EMA 9 above EMA 21  + ADX ≥ threshold with +DI > −DI
+//        + close above MA 1  + TF 2 EMA 9 above EMA 21      (each filter can be turned off)
+// SELL = the mirror image. One signal per trend: a new BUY needs the EMAs to cross back first.
+// Signals appear only when the bar closes, so they do not repaint.
+// After each signal the trade is tracked: "TARGET ✓" or "SL HIT ✗" is marked on the bar that
+// reaches it (if one candle touches both, SL is counted). A new signal closes an open trade.
+// The dashboard shows the last trade's status and the target / SL count with win rate.
+// Higher-timeframe values use the last *completed* bar of that timeframe (no look-ahead).
+//
+// Educational tool, not investment advice. Back-test before trading.
+// ─────────────────────────────────────────────────────────────────────────────
+indicator("EMA 9/21 + MA + ADX · MTF · S/R · Signals", shorttitle = "EMA-ADX-MTF",
+     overlay = false, max_lines_count = 100, max_labels_count = 500)
+
+// ── Inputs ───────────────────────────────────────────────────────────────────
+grpE = "EMAs"
+fastLen = input.int(9,  "Fast EMA", minval = 1, group = grpE)
+slowLen = input.int(21, "Slow EMA", minval = 1, group = grpE)
+
+grpM = "Moving averages"
+ma1On   = input.bool(true, "MA 1", group = grpM, inline = "m1")
+ma1Type = input.string("SMA", "", options = ["SMA", "EMA", "WMA", "VWMA"], group = grpM, inline = "m1")
+ma1Len  = input.int(50, "", minval = 1, group = grpM, inline = "m1")
+ma2On   = input.bool(true, "MA 2", group = grpM, inline = "m2")
+ma2Type = input.string("SMA", "", options = ["SMA", "EMA", "WMA", "VWMA"], group = grpM, inline = "m2")
+ma2Len  = input.int(200, "", minval = 1, group = grpM, inline = "m2")
+
+grpT = "Multi-timeframe"
+tf1        = input.timeframe("5",  "Timeframe 1", group = grpT)
+tf2        = input.timeframe("15", "Timeframe 2", group = grpT)
+showTfEmas = input.bool(true, "Draw EMA 9/21 of Timeframe 1 & 2 on the chart", group = grpT)
+
+grpA = "ADX"
+diLen     = input.int(14, "DI length", minval = 1, group = grpA)
+adxSmooth = input.int(14, "ADX smoothing", minval = 1, group = grpA)
+adxMin    = input.float(20, "Trending when ADX ≥", group = grpA)
+adxStrong = input.float(25, "Strong trend when ADX ≥", group = grpA)
+
+grpS = "Signals"
+useAdx    = input.bool(true, "Require ADX ≥ threshold and DI in the same direction", group = grpS)
+useMa     = input.bool(true, "Require close above / below MA 1", group = grpS)
+useHtf    = input.bool(true, "Require Timeframe 2 EMA trend to agree", group = grpS)
+atrLen    = input.int(14, "ATR length", minval = 1, group = grpS)
+slMult    = input.float(1.5, "Stop-loss = ATR ×", minval = 0.1, step = 0.1, group = grpS)
+rr        = input.float(2.0, "Target = reward : risk", minval = 0.5, step = 0.5, group = grpS)
+showTrade = input.bool(true, "Draw entry / stop / target lines for the last signal", group = grpS)
+
+grpR = "Support / resistance"
+srOn    = input.bool(true, "Pivot support / resistance", group = grpR)
+pivL    = input.int(10, "Pivot left bars",  minval = 1, group = grpR)
+pivR    = input.int(10, "Pivot right bars", minval = 1, group = grpR)
+srCount = input.int(3, "Levels to keep on each side", minval = 1, maxval = 10, group = grpR)
+pdOn    = input.bool(true, "Previous day high / low (intraday charts)", group = grpR)
+
+grpV = "Display"
+tblOn  = input.bool(true, "Dashboard", group = grpV)
+tblPos = input.string("Top right", "Dashboard position",
+     options = ["Top right", "Top left", "Bottom right", "Bottom left"], group = grpV)
+
+// ── Colours ──────────────────────────────────────────────────────────────────
+cBull = #089981
+cBear = #f23645
+cFast = #2962ff
+cSlow = #ff6d00
+cMa1  = #9c27b0
+cMa2  = #787b86
+cAdx  = #7e57c2
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+f_ma(src, len, t) =>
+    switch t
+        "EMA"  => ta.ema(src, len)
+        "WMA"  => ta.wma(src, len)
+        "VWMA" => ta.vwma(src, len)
+        => ta.sma(src, len)
+
+// Values of the last completed bar of a requested timeframe (no repaint).
+f_tfValues() =>
+    [p, m, a] = ta.dmi(diLen, adxSmooth)
+    [ta.ema(close, fastLen)[1], ta.ema(close, slowLen)[1], a[1], p[1], m[1]]
+
+f_tfName(tf) =>
+    s = timeframe.in_seconds(tf)
+    s < 3600 ? str.tostring(math.round(s / 60)) + "m" : s < 86400 ? str.tostring(math.round(s / 3600)) + "h" : tf
+
+// ── Chart-timeframe calculations ─────────────────────────────────────────────
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+ma1     = f_ma(close, ma1Len, ma1Type)
+ma2     = f_ma(close, ma2Len, ma2Type)
+[pdi, mdi, adx] = ta.dmi(diLen, adxSmooth)
+atr     = ta.atr(atrLen)
+
+// ── Timeframe 1 & 2 ──────────────────────────────────────────────────────────
+chartSec = timeframe.in_seconds()
+tf1Ok    = timeframe.in_seconds(tf1) >= chartSec      // a lower TF than the chart can't be shown reliably
+tf2Ok    = timeframe.in_seconds(tf2) >= chartSec
+tf1Same  = timeframe.in_seconds(tf1) == chartSec
+tf2Same  = timeframe.in_seconds(tf2) == chartSec
+
+[r1Fast, r1Slow, r1Adx, r1Pdi, r1Mdi] = request.security(syminfo.tickerid, tf1, f_tfValues(), lookahead = barmerge.lookahead_on)
+[r2Fast, r2Slow, r2Adx, r2Pdi, r2Mdi] = request.security(syminfo.tickerid, tf2, f_tfValues(), lookahead = barmerge.lookahead_on)
+
+// Same TF as the chart → use the live chart values; lower TF → not available.
+t1Fast = tf1Same ? emaFast : tf1Ok ? r1Fast : na
+t1Slow = tf1Same ? emaSlow : tf1Ok ? r1Slow : na
+t1Adx  = tf1Same ? adx     : tf1Ok ? r1Adx  : na
+t1Pdi  = tf1Same ? pdi     : tf1Ok ? r1Pdi  : na
+t1Mdi  = tf1Same ? mdi     : tf1Ok ? r1Mdi  : na
+t2Fast = tf2Same ? emaFast : tf2Ok ? r2Fast : na
+t2Slow = tf2Same ? emaSlow : tf2Ok ? r2Slow : na
+t2Adx  = tf2Same ? adx     : tf2Ok ? r2Adx  : na
+t2Pdi  = tf2Same ? pdi     : tf2Ok ? r2Pdi  : na
+t2Mdi  = tf2Same ? mdi     : tf2Ok ? r2Mdi  : na
+
+// Previous day high / low
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+
+// ── Plots on the price chart ─────────────────────────────────────────────────
+plot(emaFast, "EMA fast", color = cFast, linewidth = 2, force_overlay = true)
+plot(emaSlow, "EMA slow", color = cSlow, linewidth = 2, force_overlay = true)
+plot(ma1On ? ma1 : na, "MA 1", color = cMa1, linewidth = 1, force_overlay = true)
+plot(ma2On ? ma2 : na, "MA 2", color = cMa2, linewidth = 2, force_overlay = true)
+
+plot(showTfEmas and not tf1Same ? t1Fast : na, "TF 1 EMA fast", color = color.new(cFast, 55), style = plot.style_stepline, force_overlay = true)
+plot(showTfEmas and not tf1Same ? t1Slow : na, "TF 1 EMA slow", color = color.new(cSlow, 55), style = plot.style_stepline, force_overlay = true)
+plot(showTfEmas and not tf2Same ? t2Fast : na, "TF 2 EMA fast", color = color.new(cFast, 30), style = plot.style_stepline, linewidth = 2, force_overlay = true)
+plot(showTfEmas and not tf2Same ? t2Slow : na, "TF 2 EMA slow", color = color.new(cSlow, 30), style = plot.style_stepline, linewidth = 2, force_overlay = true)
+
+plot(pdOn and timeframe.isintraday ? pdh : na, "Prev day high", color = color.new(cBear, 20), style = plot.style_stepline, force_overlay = true)
+plot(pdOn and timeframe.isintraday ? pdl : na, "Prev day low",  color = color.new(cBull, 20), style = plot.style_stepline, force_overlay = true)
+
+// ── ADX pane ─────────────────────────────────────────────────────────────────
+plot(adx, "ADX", color = cAdx, linewidth = 2)
+plot(pdi, "+DI", color = cBull)
+plot(mdi, "−DI", color = cBear)
+hline(adxMin,    "Trend threshold", color = color.gray, linestyle = hline.style_dashed)
+hline(adxStrong, "Strong trend",    color = color.gray, linestyle = hline.style_dotted)
+
+// ── Signals ──────────────────────────────────────────────────────────────────
+adxBull = not useAdx or (adx >= adxMin and pdi > mdi)
+adxBear = not useAdx or (adx >= adxMin and mdi > pdi)
+maBull  = not useMa or close > ma1
+maBear  = not useMa or close < ma1
+htfBull = not useHtf or na(t2Fast) or t2Fast > t2Slow
+htfBear = not useHtf or na(t2Fast) or t2Fast < t2Slow
+
+bullCond = emaFast > emaSlow and adxBull and maBull and htfBull
+bearCond = emaFast < emaSlow and adxBear and maBear and htfBear
+
+var int   lastSig  = 0      // 1 = buy active, -1 = sell active, 0 = none
+var int   sigBar   = na
+var float entryP   = na
+var float slP      = na
+var float tpP      = na
+var line  enLine   = na
+var line  slLine   = na
+var line  tpLine   = na
+var int   tradeDir   = 0    // direction of the tracked trade: 1 long, -1 short
+var int   tradeState = 0    // 0 none · 1 open · 2 target hit · 3 SL hit · 4 closed by a new signal
+var int   exitBar    = na
+var float exitPct    = na
+var int   nTarget    = 0
+var int   nStop      = 0
+var int   nReversed  = 0
+
+f_pct(float px) => (px - entryP) / entryP * 100 * tradeDir
+f_pctTxt(float p) => (p >= 0 ? "+" : "") + str.tostring(p, "#.##") + "%"
+
+// ── Target / stop-loss tracking (from the bar after the signal) ──
+// If one candle touches both levels, the stop-loss is counted (conservative).
+targetHit = false
+stopHit   = false
+if tradeState == 1 and bar_index > sigBar
+    stopHit   := tradeDir == 1 ? low <= slP : high >= slP
+    targetHit := not stopHit and (tradeDir == 1 ? high >= tpP : low <= tpP)
+    if stopHit or targetHit
+        tradeState := stopHit ? 3 : 2
+        exitBar    := bar_index
+        exitPct    := f_pct(stopHit ? slP : tpP)
+        if stopHit
+            nStop += 1
+        else
+            nTarget += 1
+        label.new(bar_index, stopHit ? slP : tpP,
+             (stopHit ? "SL HIT ✗ " : "TARGET ✓ ") + f_pctTxt(exitPct),
+             style = label.style_label_left, color = stopHit ? cBear : cBull, textcolor = color.white,
+             size = size.small, tooltip = str.tostring(bar_index - sigBar) + " bars after the signal",
+             force_overlay = true)
+        if showTrade
+            enLine.set_x2(bar_index)
+            slLine.set_x2(bar_index)
+            tpLine.set_x2(bar_index)
+    else if showTrade
+        enLine.set_x2(bar_index + 1)
+        slLine.set_x2(bar_index + 1)
+        tpLine.set_x2(bar_index + 1)
+
+// The trend that produced the last signal has ended → allow a new one.
+if lastSig == 1 and emaFast < emaSlow
+    lastSig := 0
+if lastSig == -1 and emaFast > emaSlow
+    lastSig := 0
+
+buySig  = barstate.isconfirmed and bullCond and lastSig != 1
+sellSig = barstate.isconfirmed and bearCond and lastSig != -1
+
+if buySig or sellSig
+    // A trade still open is closed at this close by the new signal.
+    if tradeState == 1
+        tradeState := 4
+        exitBar    := bar_index
+        exitPct    := f_pct(close)
+        nReversed  += 1
+        label.new(bar_index, close, "EXIT " + f_pctTxt(exitPct), style = label.style_label_left,
+             color = color.gray, textcolor = color.white, size = size.tiny,
+             tooltip = "Closed by the opposite signal before target or stop", force_overlay = true)
+    risk    = slMult * atr
+    tradeDir   := buySig ? 1 : -1
+    tradeState := 1
+    lastSig := buySig ? 1 : -1
+    sigBar  := bar_index
+    entryP  := close
+    slP     := buySig ? close - risk : close + risk
+    tpP     := buySig ? close + rr * risk : close - rr * risk
+    txt = (buySig ? "BUY " : "SELL ") + str.tostring(close, format.mintick)
+         + "\nSL "  + str.tostring(slP, format.mintick)
+         + "\nTGT " + str.tostring(tpP, format.mintick)
+    tip = "ADX " + str.tostring(adx, "#.0") + " · +DI " + str.tostring(pdi, "#.0") + " · −DI " + str.tostring(mdi, "#.0")
+         + "\nStop = " + str.tostring(slMult) + " × ATR · target " + str.tostring(rr) + " : 1"
+    label.new(bar_index, buySig ? low : high, txt,
+         yloc = buySig ? yloc.belowbar : yloc.abovebar,
+         style = buySig ? label.style_label_up : label.style_label_down,
+         color = buySig ? cBull : cBear, textcolor = color.white, size = size.small,
+         tooltip = tip, force_overlay = true)
+    if showTrade
+        line.delete(enLine)
+        line.delete(slLine)
+        line.delete(tpLine)
+        enLine := line.new(bar_index, entryP, bar_index + 1, entryP, color = color.gray, width = 1, force_overlay = true)
+        slLine := line.new(bar_index, slP, bar_index + 1, slP, color = cBear, width = 1, style = line.style_dashed, force_overlay = true)
+        tpLine := line.new(bar_index, tpP, bar_index + 1, tpP, color = cBull, width = 1, style = line.style_dashed, force_overlay = true)
+
+// ── Support / resistance (pivot levels) ──────────────────────────────────────
+var array<line> resLines = array.new<line>()
+var array<line> supLines = array.new<line>()
+
+ph = ta.pivothigh(high, pivL, pivR)
+pl = ta.pivotlow(low, pivL, pivR)
+
+if srOn and not na(ph)
+    resLines.unshift(line.new(bar_index - pivR, ph, bar_index, ph, extend = extend.right,
+         color = color.new(cBear, 35), style = line.style_dashed, force_overlay = true))
+    if resLines.size() > srCount
+        line.delete(resLines.pop())
+if srOn and not na(pl)
+    supLines.unshift(line.new(bar_index - pivR, pl, bar_index, pl, extend = extend.right,
+         color = color.new(cBull, 35), style = line.style_dashed, force_overlay = true))
+    if supLines.size() > srCount
+        line.delete(supLines.pop())
+
+// Nearest level above (resistance) or below (support) the close, from both lists.
+f_nearest(bool above) =>
+    float best = na
+    for l in resLines
+        y = l.get_y1()
+        if above ? y > close : y < close
+            best := na(best) ? y : above ? math.min(best, y) : math.max(best, y)
+    for l in supLines
+        y = l.get_y1()
+        if above ? y > close : y < close
+            best := na(best) ? y : above ? math.min(best, y) : math.max(best, y)
+    best
+
+// ── Alerts ───────────────────────────────────────────────────────────────────
+alertcondition(buySig,  "BUY signal",  "EMA-ADX-MTF: BUY {{ticker}} at {{close}}")
+alertcondition(sellSig, "SELL signal", "EMA-ADX-MTF: SELL {{ticker}} at {{close}}")
+alertcondition(targetHit, "Target hit", "EMA-ADX-MTF: TARGET hit on {{ticker}} at {{close}}")
+alertcondition(stopHit,   "Stop-loss hit", "EMA-ADX-MTF: STOP-LOSS hit on {{ticker}} at {{close}}")
+alertcondition(ta.crossover(adx, adxStrong), "ADX strong trend", "EMA-ADX-MTF: ADX crossed above strong level on {{ticker}}")
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+pos = switch tblPos
+    "Top left"     => position.top_left
+    "Bottom right" => position.bottom_right
+    "Bottom left"  => position.bottom_left
+    => position.top_right
+
+var table tbl = table.new(pos, 4, 10, bgcolor = color.new(chart.bg_color, 5),
+     border_color = color.new(chart.fg_color, 85), border_width = 1,
+     frame_color = color.new(chart.fg_color, 70), frame_width = 1, force_overlay = true)
+
+f_cell(int c, int r, string txt, color col) =>
+    table.cell(tbl, c, r, txt, text_color = col, text_size = size.small, text_halign = text.align_left)
+
+f_row(int r, string name, bool ok, float f, float s, float a, float p, float m) =>
+    fg = chart.fg_color
+    f_cell(0, r, name, fg)
+    if not ok
+        f_cell(1, r, "lower than chart TF", color.new(fg, 50))
+        f_cell(2, r, "—", color.new(fg, 50))
+        f_cell(3, r, "—", color.new(fg, 50))
+    else
+        f_cell(1, r, na(f) or na(s) ? "n/a" : f > s ? "▲ Bull" : "▼ Bear", na(f) or na(s) ? fg : f > s ? cBull : cBear)
+        f_cell(2, r, na(a) ? "n/a" : str.tostring(a, "#.0") + (a >= adxStrong ? " strong" : a >= adxMin ? " trend" : " weak"),
+             na(a) ? fg : a >= adxMin ? cAdx : color.new(fg, 40))
+        f_cell(3, r, na(p) or na(m) ? "n/a" : p > m ? "+DI leads" : "−DI leads", na(p) or na(m) ? fg : p > m ? cBull : cBear)
+
+if tblOn and barstate.islast
+    fg = chart.fg_color
+    f_cell(0, 0, "TF", color.new(fg, 40))
+    f_cell(1, 0, "EMA " + str.tostring(fastLen) + "/" + str.tostring(slowLen), color.new(fg, 40))
+    f_cell(2, 0, "ADX", color.new(fg, 40))
+    f_cell(3, 0, "DI", color.new(fg, 40))
+
+    f_row(1, "Chart " + f_tfName(timeframe.period), true, emaFast, emaSlow, adx, pdi, mdi)
+    f_row(2, f_tfName(tf1), tf1Ok, t1Fast, t1Slow, t1Adx, t1Pdi, t1Mdi)
+    f_row(3, f_tfName(tf2), tf2Ok, t2Fast, t2Slow, t2Adx, t2Pdi, t2Mdi)
+
+    sigTxt = lastSig == 0 ? "No active signal" :
+         (lastSig == 1 ? "BUY" : "SELL") + " · " + str.tostring(bar_index - sigBar) + " bars ago"
+    f_cell(0, 4, "Signal", fg)
+    f_cell(1, 4, sigTxt, lastSig == 1 ? cBull : lastSig == -1 ? cBear : color.new(fg, 40))
+    table.merge_cells(tbl, 1, 4, 3, 4)
+
+    f_cell(0, 5, "Entry · SL · TGT", fg)
+    f_cell(1, 5, tradeState == 0 ? "—" : str.tostring(entryP, format.mintick) + " · " + str.tostring(slP, format.mintick)
+         + " · " + str.tostring(tpP, format.mintick), fg)
+    table.merge_cells(tbl, 1, 5, 3, 5)
+
+    res = f_nearest(true)
+    sup = f_nearest(false)
+    f_cell(0, 6, "Resistance", fg)
+    f_cell(1, 6, na(res) ? "—" : str.tostring(res, format.mintick) + "  (+" + str.tostring((res - close) / close * 100, "#.##") + "%)", cBear)
+    table.merge_cells(tbl, 1, 6, 3, 6)
+    f_cell(0, 7, "Support", fg)
+    f_cell(1, 7, na(sup) ? "—" : str.tostring(sup, format.mintick) + "  (−" + str.tostring((close - sup) / close * 100, "#.##") + "%)", cBull)
+    table.merge_cells(tbl, 1, 7, 3, 7)
+
+    // Status of the last trade and running totals for all trades on the chart
+    statusTxt = switch tradeState
+        1 => "OPEN · " + f_pctTxt(f_pct(close)) + " now · " + str.tostring(bar_index - sigBar) + " bars"
+        2 => "TARGET HIT ✓ " + f_pctTxt(exitPct) + " · in " + str.tostring(exitBar - sigBar) + " bars"
+        3 => "SL HIT ✗ " + f_pctTxt(exitPct) + " · in " + str.tostring(exitBar - sigBar) + " bars"
+        4 => "Closed by new signal · " + f_pctTxt(exitPct)
+        => "—"
+    statusCol = tradeState == 2 ? cBull : tradeState == 3 ? cBear : tradeState == 1 ? cAdx : color.new(fg, 40)
+    f_cell(0, 8, "Last trade", fg)
+    f_cell(1, 8, statusTxt, statusCol)
+    table.merge_cells(tbl, 1, 8, 3, 8)
+
+    decided = nTarget + nStop
+    f_cell(0, 9, "Results", fg)
+    f_cell(1, 9, "✓ " + str.tostring(nTarget) + " target · ✗ " + str.tostring(nStop) + " SL · " + str.tostring(nReversed) + " exited"
+         + (decided > 0 ? " · win " + str.tostring(nTarget * 100.0 / decided, "#") + "%" : ""), fg)
+    table.merge_cells(tbl, 1, 9, 3, 9)

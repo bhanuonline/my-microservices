@@ -1,0 +1,16 @@
+# Load-test overrides for partner-gateway (--spring.config.additional-location; not packaged).
+# The k6 runner is one IP and one partner sending far more than any real partner would: raise
+# the edge flood limits so the run measures the gateway's overhead, not its throttling.
+# (Edge throttling itself is covered by partner-gateway's EdgeRateLimitTest.)
+partner-gateway:
+  ip-limit:
+    capacity: 100000
+    per-second: 100000
+  partner-limit:
+    capacity: 100000
+    per-second: 100000
+
+management:
+  tracing:
+    sampling:
+      probability: 0.0

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP Commerce (Hybris) — User Login Flow Diagrams</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  :root{
+    --bg:#f4f5f7;--surface:#fff;--surface-alt:#eceef2;
+    --text:#1b1e25;--text-muted:#6b7280;--border:#d1d5db;
+    --blue:#2563a0;--blue-bg:#e8f0f8;--blue-border:#a3bdd6;
+    --green:#1a7a5c;--green-bg:#e6f5ef;--green-border:#8ec4ad;
+    --orange:#c47a1a;--orange-bg:#fdf3e4;--orange-border:#ddb576;
+    --purple:#7a5ca0;--purple-bg:#f0ebf5;--purple-border:#c4b3d6;
+    --red:#c0392b;--red-bg:#fdeaea;--red-border:#e6a8a2;
+  }
+  @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#111318;--surface:#1a1d24;--surface-alt:#23262e;
+    --text:#dfe1e6;--text-muted:#7d8590;--border:#30343d;
+    --blue:#6aaceb;--blue-bg:#1a2536;--blue-border:#2d4a6e;
+    --green:#3dba8a;--green-bg:#182a22;--green-border:#2d5a45;
+    --orange:#daa04a;--orange-bg:#2a2218;--orange-border:#6e5530;
+    --purple:#b090d0;--purple-bg:#25202e;--purple-border:#4a3a60;
+    --red:#e74c3c;--red-bg:#2a1818;--red-border:#5a2a2a;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#111318;--surface:#1a1d24;--surface-alt:#23262e;
+    --text:#dfe1e6;--text-muted:#7d8590;--border:#30343d;
+    --blue:#6aaceb;--blue-bg:#1a2536;--blue-border:#2d4a6e;
+    --green:#3dba8a;--green-bg:#182a22;--green-border:#2d5a45;
+    --orange:#daa04a;--orange-bg:#2a2218;--orange-border:#6e5530;
+    --purple:#b090d0;--purple-bg:#25202e;--purple-border:#4a3a60;
+    --red:#e74c3c;--red-bg:#2a1818;--red-border:#5a2a2a;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',-apple-system,sans-serif;line-height:1.6;padding:2rem 1.5rem;max-width:1200px;margin:0 auto;}
+  h1{font-size:1.4rem;font-weight:700;letter-spacing:-0.02em;margin-bottom:0.2rem;}
+  h2{font-size:1.15rem;font-weight:700;margin:2.8rem 0 0.5rem;padding-bottom:0.35rem;border-bottom:2px solid var(--border);}
+  .subtitle{color:var(--text-muted);font-size:0.8125rem;margin-bottom:1.5rem;}
+  p{font-size:0.8125rem;color:var(--text-muted);margin-bottom:0.6rem;}
+  p strong{color:var(--text);}
+  code{font-family:'IBM Plex Mono',monospace;font-size:0.75rem;background:var(--surface-alt);padding:0.05rem 0.3rem;border-radius:3px;color:var(--text);}
+
+  nav{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.8rem 1rem;font-size:0.8rem;}
+  nav a{color:var(--blue);text-decoration:none;margin-right:1rem;white-space:nowrap;line-height:1.9;}
+  nav a:hover{text-decoration:underline;}
+
+  .diagram-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin:1rem 0;overflow-x:auto;}
+  .diagram-box pre.mermaid{margin:0;font-size:0.8rem;}
+
+  .co{border-radius:5px;padding:0.65rem 1rem;font-size:0.8rem;margin:0.75rem 0;}
+  .co-b{background:var(--blue-bg);border:1px solid var(--blue-border);}
+  .co-b strong{color:var(--blue);}
+  .co-g{background:var(--green-bg);border:1px solid var(--green-border);}
+  .co-g strong{color:var(--green);}
+  .co-o{background:var(--orange-bg);border:1px solid var(--orange-border);}
+  .co-o strong{color:var(--orange);}
+  .co-r{background:var(--red-bg);border:1px solid var(--red-border);}
+  .co-r strong{color:var(--red);}
+
+  table{width:100%;border-collapse:collapse;font-size:0.78rem;margin:0.75rem 0;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  th,td{text-align:left;padding:0.5rem 0.7rem;border-bottom:1px solid var(--border);vertical-align:top;}
+  th{background:var(--surface-alt);font-weight:600;}
+  tr:last-child td{border-bottom:none;}
+  td.num{font-weight:700;color:var(--blue);width:2.2rem;}
+
+  @media(max-width:700px){body{padding:1.25rem 0.75rem;}}
+</style>
+</head>
+<body>
+
+<h1>User Login Flow — SAP Commerce (Hybris)</h1>
+<p class="subtitle">Accelerator storefront and OCC / Spartacus. Companion to <code>01-user-deep-dive.md</code> §5, §8 and §9. Class names are from the standard platform; check your version for small differences.</p>
+
+<nav>
+  <a href="#d1">1. Big picture</a>
+  <a href="#d2">2. Storefront sequence</a>
+  <a href="#d3">3. Authentication checks</a>
+  <a href="#d4">4. Cart merge</a>
+  <a href="#d5">5. Session before / after</a>
+  <a href="#d6">6. Soft vs hard login</a>
+  <a href="#d7">7. OCC / Spartacus login</a>
+  <a href="#d8">8. Logout</a>
+  <a href="#d9">9. Interview quick-draw</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d1">Diagram 1 — Big Picture (Storefront Login)</h2>
+<p>Five layers take part in one login: <strong>browser → Spring Security → Hybris authentication → login success (facade + services) → session and redirect</strong>.</p>
+
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart TB
+    A["Browser<br/>POST /j_spring_security_check<br/>username + password"] --> B
+
+    subgraph SEC["Spring Security filter chain"]
+      B["UsernamePasswordAuthenticationFilter"] --> C["AcceleratorAuthenticationProvider<br/>extends CoreAuthenticationProvider"]
+    end
+
+    subgraph AUTH["Hybris authentication"]
+      C --> D{"Brute-force counter<br/>too many failures?"}
+      D -- yes --> X1["Reject + lock<br/>loginDisabled = true"]
+      D -- no --> E["CoreUserDetailsService<br/>loadUserByUsername(uid)"]
+      E --> F["UserService.getUserForUID<br/>groups to ROLE_* authorities"]
+      F --> G{"Password OK?<br/>PasswordEncoderService"}
+      G -- no --> X2["BadCredentialsException<br/>failure counter +1"]
+      G -- yes --> H{"loginDisabled?<br/>admin group?"}
+      H -- yes --> X3["Reject login"]
+    end
+
+    H -- no --> I["Session ID changed<br/>session fixation protection"]
+
+    subgraph OK["Login success"]
+      I --> J["StorefrontAuthenticationSuccessHandler"]
+      J --> K["CustomerFacade.loginSuccess()"]
+      K --> K1["UserService.setCurrentUser(customer)"]
+      K --> K2["Restore sessionLanguage + sessionCurrency"]
+      K --> K3["Session price groups UPG / UDG / UTG"]
+      J --> L["CartFacade: restore saved cart<br/>+ merge anonymous cart"]
+      J --> M["GUIDCookieStrategy<br/>secure GUID cookie for hard login"]
+    end
+
+    L --> N["Redirect: target URL / checkout / home"]
+    M --> N
+    X1 --> R["Redirect /login?error"]
+    X2 --> R
+    X3 --> R
+
+    classDef bad fill:#fdeaea,stroke:#c0392b,color:#1b1e25
+    classDef good fill:#e6f5ef,stroke:#1a7a5c,color:#1b1e25
+    class X1,X2,X3,R bad
+    class N good
+</pre>
+</div>
+
+<div class="co co-b"><strong>Key idea:</strong> Spring Security does the authentication. Hybris plugs in through its own <code>AuthenticationProvider</code> and <code>UserDetailsService</code>. The Hybris session user changes only in the success handler.</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d2">Diagram 2 — Storefront Login, Step by Step (Sequence)</h2>
+<p>The same flow as Diagram 1, shown as calls between classes. This is the version to explain in a deep technical round.</p>
+
+<div class="diagram-box">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor U as Customer
+    participant BR as Browser
+    participant SF as Spring Security<br/>filter chain
+    participant AP as AcceleratorAuthentication<br/>Provider
+    participant BF as BruteForce<br/>AttackCounter
+    participant UDS as CoreUserDetails<br/>Service
+    participant US as UserService
+    participant PE as PasswordEncoder<br/>Service
+    participant SH as Storefront<br/>SuccessHandler
+    participant CF as CustomerFacade
+    participant CA as CartFacade /<br/>CommerceCartService
+    participant SS as SessionService<br/>(JaloSession)
+
+    U->>BR: Enter email + password
+    BR->>SF: POST /j_spring_security_check
+    SF->>AP: authenticate(token)
+    AP->>BF: isAttack(uid)?
+    BF-->>AP: no
+    AP->>UDS: loadUserByUsername(uid)
+    UDS->>US: getUserForUID(uid)
+    US-->>UDS: CustomerModel
+    UDS-->>AP: UserDetails + ROLE_CUSTOMERGROUP ...
+    AP->>PE: isValid(customer, password)
+    PE-->>AP: true
+    AP->>AP: check loginDisabled, admin group
+    AP-->>SF: Authentication (success)
+    SF->>SF: Change session id (fixation protection)<br/>store SecurityContext in HttpSession
+    SF->>SH: onAuthenticationSuccess()
+    SH->>CF: loginSuccess()
+    CF->>US: setCurrentUser(customer)
+    CF->>SS: language + currency from customer
+    CF->>SS: price groups of the customer
+    SH->>CA: restore saved cart + merge anonymous cart
+    CA->>SS: session cart = merged cart
+    SH->>BR: Set secure GUID cookie
+    SH->>BR: 302 redirect to target URL
+    BR-->>U: Logged-in page (name in header, new prices)
+</pre>
+</div>
+
+<table>
+  <tr><th>#</th><th>Step</th><th>Class / bean</th><th>Why it matters</th></tr>
+  <tr><td class="num">1–3</td><td>Form post reaches Spring Security</td><td><code>spring-security-config.xml</code> in the storefront</td><td>Login URL, success / failure handlers, remember-me are configured here</td></tr>
+  <tr><td class="num">4–5</td><td>Brute-force check</td><td><code>BruteForceAttackCounter</code></td><td>Stops password guessing; can set <code>loginDisabled</code></td></tr>
+  <tr><td class="num">6–9</td><td>Load user and roles</td><td><code>CoreUserDetailsService</code>, <code>UserService</code></td><td>Groups become <code>ROLE_*</code>; roles are fixed until next login</td></tr>
+  <tr><td class="num">10–11</td><td>Password check</td><td><code>PasswordEncoderService</code></td><td>Uses the user's <code>passwordEncoding</code> (pbkdf2, md5 ...)</td></tr>
+  <tr><td class="num">12</td><td>Account checks</td><td><code>AcceleratorAuthenticationProvider</code></td><td>Blocks disabled users and admins on the storefront</td></tr>
+  <tr><td class="num">14</td><td>New session id</td><td>Spring session fixation strategy</td><td>An attacker cannot reuse a session id from before login</td></tr>
+  <tr><td class="num">16–19</td><td>Login success in Hybris</td><td><code>DefaultCustomerFacade.loginSuccess()</code></td><td>Session user, language, currency, prices now belong to the customer</td></tr>
+  <tr><td class="num">20–21</td><td>Cart restore and merge</td><td><code>CartFacade</code>, <code>CommerceCartService</code></td><td>Anonymous cart items are not lost</td></tr>
+  <tr><td class="num">22</td><td>Secure GUID cookie</td><td><code>GUIDCookieStrategy</code></td><td>Marks this as a <strong>hard</strong> login (needed for checkout / My Account)</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d3">Diagram 3 — Authentication Checks and Failure Reasons</h2>
+<p>Use this when the interviewer asks <em>"a customer says they cannot log in — how do you debug it?"</em></p>
+
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart LR
+    S(["Login request"]) --> C1{"User exists?<br/>uid lowercase"}
+    C1 -- no --> F1["Bad credentials<br/>(same message, no user enumeration)"]
+    C1 -- yes --> C2{"Brute-force limit<br/>reached?"}
+    C2 -- yes --> F2["Locked<br/>loginDisabled = true"]
+    C2 -- no --> C3{"Password valid?"}
+    C3 -- no --> F3["Bad credentials<br/>failed count +1"]
+    C3 -- yes --> C4{"loginDisabled?"}
+    C4 -- yes --> F4["Account disabled<br/>closed / blocked by support"]
+    C4 -- no --> C5{"Member of<br/>admingroup?"}
+    C5 -- yes --> F5["Rejected on storefront<br/>use Backoffice / ASM"]
+    C5 -- no --> C6{"B2B: customer and<br/>unit active?"}
+    C6 -- no --> F6["Rejected (B2B only)"]
+    C6 -- yes --> OK(["Authenticated"])
+
+    classDef bad fill:#fdeaea,stroke:#c0392b,color:#1b1e25
+    classDef good fill:#e6f5ef,stroke:#1a7a5c,color:#1b1e25
+    class F1,F2,F3,F4,F5,F6 bad
+    class OK good
+</pre>
+</div>
+
+<div class="co co-o"><strong>Debug checklist:</strong> In Backoffice or HAC, check the customer's <code>uid</code> (lowercase?), <code>loginDisabled</code>, <code>groups</code>, and <code>passwordEncoding</code>. A user registered by a custom flow with a mixed-case uid is a very common cause.</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d4">Diagram 4 — Cart Restore and Merge at Login</h2>
+<p>The most asked follow-up: <em>"The anonymous user had items in the cart. What happens to them after login?"</em></p>
+
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart TB
+    A["Login success"] --> B{"Anonymous session cart<br/>has entries?"}
+    B -- no --> C{"Customer has a<br/>saved / last cart?"}
+    C -- yes --> D["Restore customer's last cart<br/>as session cart"]
+    C -- no --> E["New empty cart<br/>created lazily on first add"]
+    B -- yes --> F{"Customer has a<br/>saved / last cart?"}
+    F -- no --> G["Take ownership:<br/>anonymous cart.user = customer"]
+    F -- yes --> H["Merge: CommerceCartService<br/>anonymous entries into customer cart"]
+    H --> I["Recalculate cart<br/>new price group, promotions"]
+    G --> I
+    D --> I
+    I --> J["Remove cart guid cookie<br/>session cart = result"]
+
+    classDef good fill:#e6f5ef,stroke:#1a7a5c,color:#1b1e25
+    class J good
+</pre>
+</div>
+
+<div class="co co-g"><strong>Why recalculate?</strong> Before login the cart used the anonymous price group. After login the customer may be in a group with different prices and promotions, so totals must be calculated again.</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d5">Diagram 5 — Session Before and After Login</h2>
+
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart LR
+    subgraph BEFORE["Before login (old session id)"]
+      direction TB
+      b1["user = anonymous"]
+      b2["language / currency = site default or URL"]
+      b3["price group = anonymous / default"]
+      b4["cart = anonymous cart (guid cookie)"]
+      b5["roles = none"]
+    end
+    subgraph AFTER["After login (new session id)"]
+      direction TB
+      a1["user = john@mail.com"]
+      a2["language / currency = customer's saved values"]
+      a3["price group = from customer or its groups"]
+      a4["cart = merged customer cart"]
+      a5["roles = ROLE_CUSTOMERGROUP ..."]
+    end
+    BEFORE ==>|login success| AFTER
+</pre>
+</div>
+
+<table>
+  <tr><th>Item</th><th>Before</th><th>After</th><th>Changed by</th></tr>
+  <tr><td>HttpSession id</td><td>old JSESSIONID</td><td>new JSESSIONID</td><td>Spring session fixation protection</td></tr>
+  <tr><td>Session user</td><td><code>anonymous</code></td><td>customer</td><td><code>CustomerFacade.loginSuccess()</code></td></tr>
+  <tr><td>Language / currency</td><td>site default</td><td>customer's <code>sessionLanguage</code> / <code>sessionCurrency</code></td><td><code>loginSuccess()</code> + <code>StoreSessionFacade</code></td></tr>
+  <tr><td>Price groups</td><td>default</td><td>customer's UPG / UDG / UTG</td><td>Session update when the user changes</td></tr>
+  <tr><td>Cart</td><td>anonymous cart</td><td>merged cart</td><td><code>CartFacade</code> / <code>CommerceCartService</code></td></tr>
+  <tr><td>Search restrictions</td><td>for anonymous</td><td>for <code>customergroup</code> (e.g. own orders only)</td><td>Automatic: based on <code>?session.user</code></td></tr>
+  <tr><td>CMS content</td><td>anonymous view</td><td>group-specific banners</td><td><code>CMSUserGroupRestriction</code></td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d6">Diagram 6 — Soft Login (Remember Me) vs Hard Login</h2>
+<p>Why checkout asks for the password again when the user came back with "remember me".</p>
+
+<div class="diagram-box">
+<pre class="mermaid">
+sequenceDiagram
+    actor U as Customer
+    participant BR as Browser
+    participant RM as AcceleratorRememberMe<br/>Services
+    participant HL as RequireHardLogin<br/>BeforeControllerHandler
+    participant C as Checkout / My Account<br/>Controller
+
+    Note over U,BR: Next day, new session, remember-me cookie exists
+    BR->>RM: Any request with remember-me cookie
+    RM-->>BR: Soft login: session user = customer<br/>(no secure GUID cookie)
+    U->>BR: Open checkout
+    BR->>HL: GET /checkout (controller has @RequireHardLogIn)
+    HL->>HL: Compare secure GUID cookie<br/>with GUID in session
+    alt GUID missing or different (soft login)
+        HL-->>BR: Redirect to /login (password needed)
+        U->>BR: Enter password
+        BR->>HL: Hard login done, GUID cookie set
+        HL->>C: Allowed
+    else GUID matches (hard login)
+        HL->>C: Allowed
+    end
+    C-->>BR: Checkout page
+</pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d7">Diagram 7 — OCC / Spartacus Login (Token Based)</h2>
+<p>Headless login has <strong>no server session for the user</strong>. The OAuth2 token identifies the user on every call.</p>
+
+<div class="diagram-box">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor U as Customer
+    participant SP as Spartacus
+    participant AS as /authorizationserver<br/>(oauth2 extension)
+    participant UDS as CoreUserDetails<br/>Service
+    participant OCC as /occ/v2 filters<br/>BaseSite + UserMatching
+    participant CC as CartsController
+    participant CS as CommerceCartService
+
+    U->>SP: Email + password
+    SP->>AS: POST /oauth/token<br/>grant_type=password, client_id, username, password
+    AS->>UDS: loadUserByUsername + password check
+    UDS-->>AS: User + ROLE_CUSTOMERGROUP
+    AS-->>SP: access_token + refresh_token
+    Note over SP: Token kept in browser storage
+    SP->>OCC: GET /users/current (Bearer token)
+    OCC->>OCC: Token to user, path "current" to session user
+    OCC-->>SP: UserWsDTO
+    SP->>CC: POST /users/current/carts<br/>oldCartId = anonymous guid<br/>toMergeCartGuid = user cart guid
+    CC->>CS: merge anonymous cart into user cart
+    CS-->>CC: merged cart
+    CC-->>SP: CartWsDTO
+    Note over SP,OCC: Every later call sends the token.<br/>New group / role = needs a new token.
+</pre>
+</div>
+
+<table>
+  <tr><th>Topic</th><th>Accelerator storefront</th><th>OCC / Spartacus</th></tr>
+  <tr><td>Who is the user?</td><td>Spring SecurityContext in HttpSession</td><td>OAuth2 access token on every request</td></tr>
+  <tr><td>Login endpoint</td><td><code>/j_spring_security_check</code></td><td><code>/authorizationserver/oauth/token</code></td></tr>
+  <tr><td>Session user set by</td><td><code>CustomerFacade.loginSuccess()</code></td><td><code>UserMatchingFilter</code> per request</td></tr>
+  <tr><td>Cart merge</td><td>Success handler</td><td>Spartacus calls carts endpoint with <code>oldCartId</code> + <code>toMergeCartGuid</code></td></tr>
+  <tr><td>Logout</td><td>Session invalidated</td><td>Token revoked / removed in client</td></tr>
+  <tr><td>Roles refresh</td><td>Re-login</td><td>New token</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d8">Diagram 8 — Logout</h2>
+
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart LR
+    A["GET /logout"] --> B["Spring LogoutFilter"]
+    B --> C["Remove remember-me<br/>and GUID cookies"]
+    B --> D["Invalidate HttpSession<br/>JaloSession closed"]
+    D --> E["StorefrontLogoutSuccessHandler"]
+    E --> F["Redirect to home"]
+    F --> G["New session<br/>user = anonymous<br/>customer cart stays in DB for next login"]
+
+    classDef good fill:#e6f5ef,stroke:#1a7a5c,color:#1b1e25
+    class G good
+</pre>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="d9">Diagram 9 — Interview Quick-Draw</h2>
+<p>A compact version you can draw on a whiteboard in under 2 minutes.</p>
+
+<div class="co co-o"><strong>How to talk through it:</strong> "Spring Security takes the form post. Hybris plugs in its AuthenticationProvider and CoreUserDetailsService, which load the customer, turn groups into roles and check the password. On success the session id is changed, and the success handler calls CustomerFacade.loginSuccess to set the session user, language, currency and price group. Then the anonymous cart is merged and a secure GUID cookie marks this as a hard login, which checkout needs."</div>
+
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart LR
+    A["Form post"] --> B["Spring Security"]
+    B --> C["Hybris AuthProvider<br/>+ UserDetailsService"]
+    C --> D["Groups to roles<br/>password check"]
+    D --> E["New session id"]
+    E --> F["loginSuccess<br/>user, lang, currency, price group"]
+    F --> G["Cart merge"]
+    G --> H["GUID cookie<br/>hard login"]
+    H --> I["Redirect"]
+</pre>
+</div>
+
+<div class="co co-r"><strong>Common traps to mention:</strong> roles are fixed at login (re-login or new token after a group change); uid must be lowercase; never cache logged-in pages in the CDN; remember-me is only a soft login.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const dataTheme = document.documentElement.getAttribute('data-theme');
+    const useDark = dataTheme === 'dark' || (dataTheme !== 'light' && isDark);
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: useDark ? 'dark' : 'default',
+      flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' },
+      sequence: {
+        actorMargin: 30,
+        messageFontSize: 12,
+        noteFontSize: 11,
+        actorFontSize: 12,
+        useMaxWidth: false,
+        wrap: true,
+        width: 170
+      }
+    });
+  });
+</script>
+</body>
+</html>

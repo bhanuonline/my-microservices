@@ -1,0 +1,28 @@
+{
+  "name": "@example/partner-api-sdk",
+  "version": "1.0.0",
+  "description": "TypeScript SDK for the Partner API (v1 + v2), generated from the approved contracts plus a small handwritten layer.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./v1": "./dist/generated/v1/index.js",
+    "./v2": "./dist/generated/v2/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "npm run generate && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

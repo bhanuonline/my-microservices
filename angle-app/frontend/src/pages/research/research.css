@@ -1,0 +1,83 @@
+/* Moved from the inline <style> in templates/research/index.html.
+   .app-main rule scoped to .research-page; show/hide is done by React. */
+
+.research-page { max-width:860px; }
+
+.rh { margin-bottom:24px; }
+.rh h1 { margin:0; font-size:24px; font-weight:700; letter-spacing:-.02em; }
+.rh p  { margin:4px 0 0; font-size:13px; color:var(--muted); }
+
+/* Search bar */
+.search-bar { display:flex; gap:10px; align-items:center; margin-bottom:28px; }
+.search-bar input {
+    flex:1; padding:11px 14px; font:inherit; font-size:14px;
+    background:var(--surface); color:var(--ink);
+    border:1px solid var(--border); border-radius:8px;
+}
+.search-bar input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent); }
+.search-bar button {
+    padding:11px 22px; font:600 13.5px 'Inter',sans-serif;
+    background:var(--primary); color:#fff; border:0; border-radius:8px; cursor:pointer;
+}
+.search-bar button:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Spinner */
+.spinner { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; margin-bottom:20px; }
+.spinner svg { animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* Steps log */
+.steps { margin-bottom:20px; }
+.step-item { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:12.5px; color:var(--muted); border-bottom:1px solid var(--hair); }
+.step-item:last-child { border:none; }
+.step-dot { width:8px; height:8px; border-radius:50%; background:var(--primary); flex:none; }
+.step-done .step-dot { background:var(--good); }
+
+/* Result card */
+.rc { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px 26px; }
+
+.rc-top { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+.rc-action { font-size:28px; font-weight:800; letter-spacing:-.02em; }
+.rc-action.BUY  { color:var(--good); }
+.rc-action.SELL { color:var(--bad); }
+.rc-action.HOLD { color:var(--warn); }
+.rc-symbol { font-size:14px; font-weight:600; color:var(--muted); }
+.rc-conf { margin-left:auto; text-align:right; }
+.rc-conf .num { font-size:22px; font-weight:700; font-family:'IBM Plex Mono',monospace; }
+.rc-conf .lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+
+/* Confidence bar */
+.conf-bar { height:6px; background:var(--hair); border-radius:3px; margin-bottom:20px; overflow:hidden; }
+.conf-fill { height:100%; border-radius:3px; transition:width .6s ease; }
+.conf-fill.BUY  { background:var(--good); }
+.conf-fill.SELL { background:var(--bad); }
+.conf-fill.HOLD { background:var(--warn); }
+
+/* Levels grid */
+.levels { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; }
+.level { background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:12px; text-align:center; }
+.level .lbl { font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.level .val { font-size:18px; font-weight:700; font-family:'IBM Plex Mono',monospace; margin-top:4px; }
+.level.entry .val { color:var(--primary); }
+.level.stop  .val { color:var(--bad); }
+.level.tgt   .val { color:var(--good); }
+
+/* Reasoning */
+.reasoning { background:var(--bg); border-left:3px solid var(--primary); border-radius:0 8px 8px 0; padding:12px 14px; font-size:13px; line-height:1.7; margin-bottom:16px; }
+
+/* Tools used */
+.tools-row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.tools-lbl { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; margin-right:4px; }
+.tool-chip { background:var(--primary-2); color:var(--primary); font-size:11px; font-weight:600; padding:3px 9px; border-radius:20px; }
+
+.rc-meta { font-size:11px; color:var(--muted); margin-top:14px; }
+
+/* Error */
+.error-box { background:var(--bad-2); color:var(--bad); border-left:3px solid var(--bad); border-radius:0 8px 8px 0; padding:12px 14px; font-size:13px; margin-bottom:16px; }
+
+/* Quick symbols */
+.quick { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:24px; }
+.quick span { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; align-self:center; }
+.qbtn { padding:4px 10px; font:600 11.5px 'Inter',sans-serif; background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:6px; cursor:pointer; }
+.qbtn:hover { background:var(--hair); }
+    

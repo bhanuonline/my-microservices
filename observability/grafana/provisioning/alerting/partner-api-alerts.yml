@@ -1,0 +1,371 @@
+# Grafana unified-alerting provisioning for partner-api (services/partner-api).
+# Same default notification policy as the other rule files (mailhog-dev locally).
+#
+# SLOs:  availability 99.9% (5xx)  ·  latency 99% < 1 s
+# Burn-rate alerts use two windows that must agree (Google SRE workbook): fast enough
+# to catch an outage within minutes, no paging on short blips.
+# Metrics: http_server_requests_seconds_* (tags partner, operation, errorCode),
+#          partner_api_* (PartnerApiMetrics, JobWorker, WebhookDispatcher).
+# Every metric name used here is checked against a real scrape by
+# ObservabilityIntegrationTest.dashboardsAndAlertsOnlyUseEmittedMetrics.
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: partner-api
+    folder: Partner API
+    interval: 30s
+    rules:
+      - uid: partner-api-availability-fast-burn
+        title: Partner API burning error budget fast
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                (
+                  sum(rate(http_server_requests_seconds_count{application="partner-api", status=~"5.."}[1h])) / sum(rate(http_server_requests_seconds_count{application="partner-api"}[1h])) > (14.4 * 0.001)
+                )
+                and
+                (
+                  sum(rate(http_server_requests_seconds_count{application="partner-api", status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count{application="partner-api"}[5m])) > (14.4 * 0.001)
+                )
+                and
+                (sum(rate(http_server_requests_seconds_count{application="partner-api"}[5m])) > 0.1)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [0], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'Partner API 5xx rate is burning the 99.9% availability budget 14x too fast'
+          description: |
+            Multi-window burn rate (Google SRE workbook): at this pace the whole
+            30-day error budget is gone in about 2 days. Both the 1 h and 5 m windows must
+            agree, so a short blip does not page but a real outage does within minutes.
+            Dashboard "Partner API": "Top error codes" shows which code; open a trace
+            from the logs (Loki → traceId → Zipkin).
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: critical
+          component: partner-api
+      - uid: partner-api-availability-slow-burn
+        title: Partner API error budget slow burn
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                (
+                  sum(rate(http_server_requests_seconds_count{application="partner-api", status=~"5.."}[6h])) / sum(rate(http_server_requests_seconds_count{application="partner-api"}[6h])) > (6 * 0.001)
+                )
+                and
+                (
+                  sum(rate(http_server_requests_seconds_count{application="partner-api", status=~"5.."}[30m])) / sum(rate(http_server_requests_seconds_count{application="partner-api"}[30m])) > (6 * 0.001)
+                )
+                and
+                (sum(rate(http_server_requests_seconds_count{application="partner-api"}[30m])) > 0.05)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [0], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'Partner API is consuming its error budget 6x too fast'
+          description: |
+            Not an outage, but at this pace a month of budget lasts 5 days.
+            Ticket-level: look at the top error codes and recent deploys.
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: warning
+          component: partner-api
+      - uid: partner-api-latency-slo
+        title: Partner API latency SLO at risk
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                (
+                  1 - (sum(rate(http_server_requests_seconds_bucket{application="partner-api", le="1.0"}[1h])) / sum(rate(http_server_requests_seconds_count{application="partner-api"}[1h])))
+                ) > (14.4 * 0.01)
+                and
+                (
+                  1 - (sum(rate(http_server_requests_seconds_bucket{application="partner-api", le="1.0"}[5m])) / sum(rate(http_server_requests_seconds_count{application="partner-api"}[5m])))
+                ) > (14.4 * 0.01)
+                and
+                (sum(rate(http_server_requests_seconds_count{application="partner-api"}[5m])) > 0.1)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [0], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'Too many Partner API requests take longer than 1 s'
+          description: |
+            SLO: 99% of requests within 1 s. "p95 latency by operation" shows which
+            operation; slow traces in Zipkin show where the time goes (SQL spans are included).
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: warning
+          component: partner-api
+      - uid: partner-api-webhook-backlog
+        title: Webhook backlog growing
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                partner_api_webhook_oldest_pending_age_seconds{application="partner-api"}
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [900], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'Oldest pending webhook delivery is {{ humanizeDuration $values.A.Value }} old'
+          description: |
+            Partners are not hearing about changes. Either the dispatcher is not
+            running (check partner_api_webhook_delivery_seconds_count is increasing), or a
+            partner endpoint is failing and events wait for retries (normal for that partner,
+            not for everyone: check "Delivery outcomes by partner").
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: warning
+          component: partner-api
+      - uid: partner-api-webhook-auto-disabled
+        title: Webhook subscription auto-disabled
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                sum(increase(partner_api_webhook_disabled_total{application="partner-api"}[15m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [0], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'A partner webhook was disabled by the circuit breaker'
+          description: |
+            A partner endpoint answered 410 or failed 50 times in a row. Their events
+            are held until they re-enable it. Inform the partner's account team.
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: info
+          component: partner-api
+      - uid: partner-api-jobs-stuck
+        title: Partner API job queue not draining
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                (sum(partner_api_jobs_active{application="partner-api", status="QUEUED"}) > 0)
+                and
+                (sum(rate(partner_api_job_run_seconds_count{application="partner-api"}[10m])) == 0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [0], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'Jobs are queued but none has finished in 10 minutes'
+          description: |
+            Workers are not picking up jobs: poller disabled, executor stuck, or the
+            database claim failing. Reports and imports are not progressing for any partner.
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: critical
+          component: partner-api
+      - uid: partner-api-redis-degraded
+        title: Partner API running without Redis
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                max(partner_api_redis_degraded{application="partner-api"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [0], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'Redis is unavailable to partner-api: rate limits are per instance'
+          description: |
+            The API keeps serving (fail open), but each instance now enforces the full limit on
+            its own (N instances allow N times the plan) and product reads skip the cache (more DB load).
+            Check Redis (connectivity, memory, failover). Recovery is automatic.
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: warning
+          component: partner-api
+      - uid: partner-api-partner-throttled
+        title: Partner heavily rate-limited
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              editorMode: code
+              expr: |
+                max(sum by (partner) (rate(http_server_requests_seconds_count{application="partner-api", status="429"}[10m])))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+          - refId: C
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { params: [1], type: gt }
+                  operator: { type: and }
+                  query: { params: [C] }
+                  reducer: { type: last }
+                  type: query
+        annotations:
+          summary: 'A partner has been rate-limited for 15 minutes'
+          description: |
+            More than 1 request/s rejected with 429 for a single partner. Usually a
+            retry loop or a batch job without pacing. Contact the partner, or review their plan.
+          runbook: 'services/partner-api/docs/observability.md#alerts'
+        labels:
+          severity: info
+          component: partner-api

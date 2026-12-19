@@ -154,6 +154,9 @@ public class SecurityConfig {
             // Legacy claim (Phase 0 / pre-Feature 7) — always emit.
             context.getClaims().claim("custom-issuer", "ExampleAuthServer");
 
+            // partner-api: audience-restricted tokens carrying client_id (always on, not flag-gated).
+            PartnerApiTokens.customize(context);
+
             // FEATURE 10: increment counter (no-op on inmemory profile / when flag off)
             var metrics = metricsProvider.getIfAvailable();
             if (metrics != null) {
@@ -230,10 +233,35 @@ public class SecurityConfig {
                 .scope("write")
                 .build();
 
+        // Clients 3 + 4: partner systems calling services/partner-api (client_credentials).
+        // Two partners so tenant isolation can be demonstrated; globex is read-only.
+        RegisteredClient partnerAcme = RegisteredClient.withId(UUID.randomUUID().toString())
+                .clientId("partner-acme")
+                .clientSecret("{noop}acme-secret")
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .scope("products.read")
+                .scope("products.write")
+                .scope("orders.read")
+                .scope("orders.write")
+                .scope("reports.read")
+                .scope("webhooks.manage")
+                .build();
+        RegisteredClient partnerGlobex = RegisteredClient.withId(UUID.randomUUID().toString())
+                .clientId("partner-globex")
+                .clientSecret("{noop}globex-secret")
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .scope("products.read")
+                .scope("orders.read")
+                .build();
+
         logRegisteredClient("demo-client (user login flow)", demoClient);
         logRegisteredClient("m2m-client (Postman / M2M testing)", m2mClient);
+        logRegisteredClient("partner-acme (partner-api, read+write)", partnerAcme);
+        logRegisteredClient("partner-globex (partner-api, read-only)", partnerGlobex);
 
-        return new InMemoryRegisteredClientRepository(demoClient, m2mClient);
+        return new InMemoryRegisteredClientRepository(demoClient, m2mClient, partnerAcme, partnerGlobex);
     }
 
     private void logRegisteredClient(String label, RegisteredClient c) {

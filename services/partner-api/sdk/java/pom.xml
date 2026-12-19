@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Java SDK for the Partner API.
+
+      Generated code (models + every operation) comes from the APPROVED contracts in
+      ../../contract/ at build time: the SDK changes only when a contract change is approved,
+      and it is never committed. The handwritten layer (com.example.partnerapi.sdk) adds what
+      generators don't: OAuth2 token caching, safe retries, cursor iteration, typed problems,
+      ETags, deprecation warnings and webhook verification.
+
+      Its tests record a Pact (target/pacts/partner-api-java-sdk-partner-api.json) that the
+      service verifies against the real API (src/test/resources/pacts in the service).
+      Deliberately few runtime dependencies: Jackson + java.net.http.
+    -->
+    <groupId>com.example.partnerapi</groupId>
+    <artifactId>partner-api-sdk</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <name>Partner API Java SDK</name>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <jackson.version>2.17.1</jackson.version>
+        <openapi-generator.version>7.10.0</openapi-generator.version>
+        <pact.version>4.6.14</pact.version>
+        <contracts>${project.basedir}/../../contract</contracts>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+            <version>0.2.6</version>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
+            <version>2.1.1</version>
+        </dependency>
+        <!-- Required by the generator's native library for multipart bodies (product imports). -->
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpmime</artifactId>
+            <version>4.5.14</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.code.findbugs</groupId>
+            <artifactId>jsr305</artifactId>
+            <version>3.0.2</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.25.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>au.com.dius.pact.consumer</groupId>
+            <artifactId>junit5</artifactId>
+            <version>${pact.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.openapitools</groupId>
+                <artifactId>openapi-generator-maven-plugin</artifactId>
+                <version>${openapi-generator.version}</version>
+                <executions>
+                    <execution>
+                        <id>v1</id>
+                        <goals><goal>generate</goal></goals>
+                        <configuration>
+                            <inputSpec>${contracts}/public-v1.json</inputSpec>
+                            <output>${project.build.directory}/generated-sources/v1</output>
+                            <apiPackage>com.example.partnerapi.sdk.v1.api</apiPackage>
+                            <modelPackage>com.example.partnerapi.sdk.v1.model</modelPackage>
+                            <invokerPackage>com.example.partnerapi.sdk.v1.client</invokerPackage>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>v2</id>
+                        <goals><goal>generate</goal></goals>
+                        <configuration>
+                            <inputSpec>${contracts}/public-v2.json</inputSpec>
+                            <output>${project.build.directory}/generated-sources/v2</output>
+                            <apiPackage>com.example.partnerapi.sdk.v2.api</apiPackage>
+                            <modelPackage>com.example.partnerapi.sdk.v2.model</modelPackage>
+                            <invokerPackage>com.example.partnerapi.sdk.v2.client</invokerPackage>
+                        </configuration>
+                    </execution>
+                </executions>
+                <configuration>
+                    <generatorName>java</generatorName>
+                    <library>native</library>
+                    <generateApiTests>false</generateApiTests>
+                    <generateModelTests>false</generateModelTests>
+                    <generateApiDocumentation>false</generateApiDocumentation>
+                    <generateModelDocumentation>false</generateModelDocumentation>
+                    <configOptions>
+                        <sourceFolder>src/main/java</sourceFolder>
+                        <useJakartaEe>true</useJakartaEe>
+                        <openApiNullable>true</openApiNullable>
+                        <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                        <dateLibrary>java8</dateLibrary>
+                        <!-- No model→query-string helpers: unused here, and buggy for enum arrays in 7.10. -->
+                        <supportUrlQuery>false</supportUrlQuery>
+                    </configOptions>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>3.6.3</version>
+                <configuration>
+                    <show>public</show>
+                    <doclint>all,-missing</doclint>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <pact.rootDir>${project.build.directory}/pacts</pact.rootDir>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -27,7 +27,7 @@ public class SignalRecordController {
 
     private static final int PAGE_SIZE = 10;
 
-    private static final List<String> MARKETS = List.of("NSE", "MCX", "BSE", "NFO", "BFO", "CDS");
+    static final List<String> MARKETS = List.of("NSE", "MCX", "BSE", "NFO", "BFO", "CDS");
 
     private final SignalRecordRepository repo;
 
@@ -135,7 +135,7 @@ public class SignalRecordController {
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private void applyRequest(SignalRecordEntity e, SignalRecordRequest req) {
+    static void applyRequest(SignalRecordEntity e, SignalRecordRequest req) {
         e.setMarket(req.market());
         e.setSymbol(req.symbol());
         e.setTradeDate(LocalDate.parse(req.tradeDate()));
@@ -147,7 +147,7 @@ public class SignalRecordController {
         if (e.getCreatedAt() == null) e.setCreatedAt(Instant.now());
     }
 
-    private static Specification<SignalRecordEntity> filters(
+    static Specification<SignalRecordEntity> filters(
             String market, String symbol, LocalDate from, LocalDate to) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();

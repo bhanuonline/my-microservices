@@ -1,0 +1,456 @@
+{
+  "consumer": {
+    "name": "acme-erp"
+  },
+  "interactions": [
+    {
+      "description": "a request without a token",
+      "request": {
+        "method": "GET",
+        "path": "/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03"
+      },
+      "response": {
+        "headers": {
+          "WWW-Authenticate": "Bearer realm=\"partner-api\""
+        },
+        "matchingRules": {
+          "header": {
+            "WWW-Authenticate": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 401
+      }
+    },
+    {
+      "description": "a request for one order",
+      "providerStates": [
+        {
+          "name": "partner-acme has a placed order"
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "STRING",
+            "expression": "/v1/orders/${orderId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer token"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/v1/orders/5c1e2f3a-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "status": "PLACED",
+          "total": {
+            "amount": "3499.00"
+          }
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "PLACED|SHIPPED|DELIVERED|CANCELLED"
+                }
+              ]
+            },
+            "$.total.amount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d+\\.\\d{2}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "an order for more than the stock",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with 1 in stock"
+        }
+      ],
+      "request": {
+        "body": {
+          "externalReference": "ERP-4711",
+          "items": [
+            {
+              "productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+              "quantity": 5
+            }
+          ],
+          "shippingAddress": {
+            "city": "Pune",
+            "country": "IN",
+            "line1": "1 Main Road",
+            "postalCode": "411001",
+            "recipient": "Acme Stores"
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer token",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "6a1f0c2e-1111-4a2b-9c3d-00000000a002"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            },
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            },
+            "Idempotency-Key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/v1/orders"
+      },
+      "response": {
+        "body": {
+          "errorCode": "ORD-422-001"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "matchingRules": {
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/problem\\+json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 422
+      }
+    },
+    {
+      "description": "a request for one product",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with stock"
+        }
+      ],
+      "request": {
+        "headers": {
+          "Authorization": "Bearer token"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03"
+      },
+      "response": {
+        "body": {
+          "id": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+          "price": {
+            "amount": "3499.00",
+            "currency": "INR"
+          },
+          "sku": "BK-DDD-01",
+          "stockQuantity": 50
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8",
+          "ETag": "\"0\""
+        },
+        "matchingRules": {
+          "body": {
+            "$.price.amount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d+\\.\\d{2}"
+                }
+              ]
+            },
+            "$.price.currency": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[A-Z]{3}"
+                }
+              ]
+            },
+            "$.sku": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.stockQuantity": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            },
+            "ETag": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\"\\d+\""
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "an order for one unit",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with stock"
+        }
+      ],
+      "request": {
+        "body": {
+          "externalReference": "ERP-4711",
+          "items": [
+            {
+              "productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+              "quantity": 1
+            }
+          ],
+          "shippingAddress": {
+            "city": "Pune",
+            "country": "IN",
+            "line1": "1 Main Road",
+            "postalCode": "411001",
+            "recipient": "Acme Stores"
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer token",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "6a1f0c2e-1111-4a2b-9c3d-00000000a001"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            },
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            },
+            "Idempotency-Key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/v1/orders"
+      },
+      "response": {
+        "body": {
+          "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "status": "PLACED",
+          "total": {
+            "amount": "3499.00"
+          }
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8",
+          "Location": "http://localhost/v1/orders/5c1e2f3a-0000-4000-8000-000000000001"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.total.amount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d+\\.\\d{2}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            },
+            "Location": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": ".*/v1/orders/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.6.14"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "partner-api"
+  }
+}

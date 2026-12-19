@@ -1,0 +1,7 @@
+# Test-only overrides (loaded because no profile is active in tests → "default" profile).
+# Tracing stays ON (Phase 9 asserts trace propagation through Kafka headers), but spans are not
+# exported: there is no Zipkin while tests run. Boot 3.2 has no "export.enabled" switch, so the
+# Zipkin auto-configuration is excluded instead.
+spring:
+  autoconfigure:
+    exclude: org.springframework.boot.actuate.autoconfigure.tracing.zipkin.ZipkinAutoConfiguration

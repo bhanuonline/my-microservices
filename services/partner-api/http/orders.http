@@ -1,0 +1,89 @@
+### Orders walkthrough (Phase 3). Needs infra/auth-server on :8095 for tokens.
+@base = http://localhost:8110
+@auth = http://localhost:8095
+
+### 0. Token for ACME with order scopes
+POST {{auth}}/oauth2/token
+Authorization: Basic partner-acme acme-secret
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=products.read orders.read orders.write
+
+@token = PASTE_ACCESS_TOKEN_HERE
+@key = 6a1f0c2e-1111-4a2b-9c3d-000000000001
+
+### 1. Place an order (201). Run it TWICE: the 2nd answer is a replay (Idempotent-Replayed: true, same id)
+POST {{base}}/v1/orders
+Authorization: Bearer {{token}}
+Idempotency-Key: {{key}}
+Content-Type: application/json
+
+{
+  "externalReference": "PO-2026-000123",
+  "shippingAddress": {"recipient": "Asha Verma", "line1": "221B MG Road", "city": "Bengaluru",
+                      "postalCode": "560001", "country": "IN"},
+  "items": [
+    {"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01", "quantity": 1},
+    {"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03", "quantity": 2}
+  ]
+}
+
+### 2. Same key, different body → 422 GEN-422-002
+POST {{base}}/v1/orders
+Authorization: Bearer {{token}}
+Idempotency-Key: {{key}}
+Content-Type: application/json
+
+{"shippingAddress": {"recipient": "X", "line1": "Y", "city": "Z", "postalCode": "560001", "country": "IN"},
+ "items": [{"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03", "quantity": 1}]}
+
+### 3. Business errors list every bad line: unknown product + duplicate line → 422 ORD-422-005 first
+POST {{base}}/v1/orders
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$random.uuid}}
+Content-Type: application/json
+
+{"shippingAddress": {"recipient": "X", "line1": "Y", "city": "Z", "postalCode": "560001", "country": "IN"},
+ "items": [{"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03", "quantity": 1},
+           {"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03", "quantity": 1}]}
+
+### 4. List orders, newest first (cursor paging): follow links.next
+GET {{base}}/v1/orders?limit=2&status=PLACED,SHIPPED
+Authorization: Bearer {{token}}
+
+@order = PASTE_ORDER_ID_HERE
+
+### 5. Get one (ETag)
+GET {{base}}/v1/orders/{{order}}
+Authorization: Bearer {{token}}
+
+### 6. Ship (PLACED → SHIPPED)
+POST {{base}}/v1/orders/{{order}}/ship
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"carrier": "BlueDart", "trackingNumber": "BD123456789IN"}
+
+### 7. Cancel after shipping → 409 ORD-409-001
+POST {{base}}/v1/orders/{{order}}/cancel
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"reason": "Too late"}
+
+### 8. Deliver (SHIPPED → DELIVERED)
+POST {{base}}/v1/orders/{{order}}/deliver
+Authorization: Bearer {{token}}
+
+### 9. Batch → 207; second item fails on its own. Re-run with the same key: item 0 is replayed
+POST {{base}}/v1/orders/batch
+Authorization: Bearer {{token}}
+Idempotency-Key: 6a1f0c2e-1111-4a2b-9c3d-0000000000b1
+Content-Type: application/json
+
+{"orders": [
+  {"shippingAddress": {"recipient": "A", "line1": "B", "city": "C", "postalCode": "560001", "country": "IN"},
+   "items": [{"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03", "quantity": 1}]},
+  {"shippingAddress": {"recipient": "A", "line1": "B", "city": "C", "postalCode": "560001", "country": "IN"},
+   "items": [{"productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03", "quantity": 100000}]}
+]}

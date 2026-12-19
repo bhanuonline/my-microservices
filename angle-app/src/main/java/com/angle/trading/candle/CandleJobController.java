@@ -28,6 +28,7 @@ import java.util.Map;
  */
 @Controller
 @RequiredArgsConstructor
+// JSON endpoints answer under /jobs/** (classic page, CSRF) and /api/jobs/** (React).
 public class CandleJobController {
 
     private final CandleJobService            service;
@@ -48,7 +49,7 @@ public class CandleJobController {
 
     // ── REST API ──────────────────────────────────────────────────────
 
-    @PostMapping("/jobs/run")
+    @PostMapping({"/jobs/run", "/api/jobs/run"})
     @ResponseBody
     public ResponseEntity<Map<String, Object>> run(
             @RequestParam(required = false) String interval,
@@ -66,7 +67,7 @@ public class CandleJobController {
         return ResponseEntity.ok(Map.of("ok", true, "runId", runId));
     }
 
-    @PostMapping("/jobs/run/{token}")
+    @PostMapping({"/jobs/run/{token}", "/api/jobs/run/{token}"})
     @ResponseBody
     public ResponseEntity<Map<String, Object>> runSingle(
             @PathVariable String token,
@@ -87,7 +88,7 @@ public class CandleJobController {
         return ResponseEntity.ok(Map.of("ok", true, "runId", runId));
     }
 
-    @PostMapping("/jobs/cancel")
+    @PostMapping({"/jobs/cancel", "/api/jobs/cancel"})
     @ResponseBody
     public Map<String, Object> cancel() {
         if (!service.isRunning()) {
@@ -97,7 +98,7 @@ public class CandleJobController {
         return Map.of("ok", true, "message", "Cancel requested — current instrument will finish");
     }
 
-    @PostMapping("/jobs/retry/{runId}")
+    @PostMapping({"/jobs/retry/{runId}", "/api/jobs/retry/{runId}"})
     @ResponseBody
     public ResponseEntity<Map<String, Object>> retry(@PathVariable Long runId) {
         if (service.isRunning()) {
@@ -111,7 +112,7 @@ public class CandleJobController {
         return ResponseEntity.ok(Map.of("ok", true, "runId", newRunId));
     }
 
-    @GetMapping("/jobs/status")
+    @GetMapping({"/jobs/status", "/api/jobs/status"})
     @ResponseBody
     public Map<String, Object> status() {
         CandleJobService.JobStatus s = service.status();
@@ -129,14 +130,14 @@ public class CandleJobController {
         return m;
     }
 
-    @GetMapping("/jobs/history")
+    @GetMapping({"/jobs/history", "/api/jobs/history"})
     @ResponseBody
     public List<CandleJobRunEntity> history(
             @RequestParam(defaultValue = "20") int limit) {
         return runRepo.findTop20ByOrderByStartedAtDesc();
     }
 
-    @GetMapping("/jobs/history/{runId}/detail")
+    @GetMapping({"/jobs/history/{runId}/detail", "/api/jobs/history/{runId}/detail"})
     @ResponseBody
     public List<CandleJobRunDetailEntity> detail(@PathVariable Long runId) {
         return detailRepo.findByRunId(runId);

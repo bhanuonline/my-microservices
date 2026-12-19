@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -27,8 +26,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+/**
+ * Hedge comparison. The page is GET /hedge (Thymeleaf). Its JSON endpoints answer
+ * on both /hedge/... (classic page, CSRF-protected chain) and /api/hedge/...
+ * (React; the /api chain). GET /api/hedge/instruments lists the dropdown.
+ */
 @Controller
-@RequestMapping("/hedge")
 @RequiredArgsConstructor
 public class HedgeComparisonController {
 
@@ -38,7 +41,7 @@ public class HedgeComparisonController {
     private final TradeJournalRepository   journalRepo;
     private final InstrumentMasterService  instrumentMaster;
 
-    record InstrumentRow(String symbolToken, String displayName, String nseSymbol) {}
+    public record InstrumentRow(String symbolToken, String displayName, String nseSymbol) {}
 
     // Display name → scrip-master underlying name for common indices
     private static final java.util.Map<String, String> INDEX_MAP = java.util.Map.ofEntries(
@@ -56,9 +59,27 @@ public class HedgeComparisonController {
         java.util.Map.entry("BANKEX",              "BANKEX")
     );
 
-    @GetMapping
+    @GetMapping("/hedge")
     public String page(Model model) {
-        var rows = instrumentRepo.findByEnabledTrueOrderByPriorityAscIdAsc().stream()
+        var rows = instrumentRows();
+        model.addAttribute("instruments", rows);
+        // token → nseSymbol map for inline JS lookup
+        var nseMap = rows.stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        InstrumentRow::symbolToken, InstrumentRow::nseSymbol));
+        model.addAttribute("nseSymbolMap", nseMap);
+        return "hedge/compare";
+    }
+
+    /** Instrument dropdown for the React page. */
+    @GetMapping(value = "/api/hedge/instruments", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public java.util.List<InstrumentRow> instruments() {
+        return instrumentRows();
+    }
+
+    private java.util.List<InstrumentRow> instrumentRows() {
+        return instrumentRepo.findByEnabledTrueOrderByPriorityAscIdAsc().stream()
                 .map(inst -> {
                     // Derive NSE symbol from display name — strip spaces/hyphens/dots, uppercase
                     // e.g. "HDFC Bank" → "HDFCBANK", "Nifty 50" → "NIFTY50" → INDEX_MAP → "NIFTY"
@@ -69,18 +90,11 @@ public class HedgeComparisonController {
                     return new InstrumentRow(inst.getSymbolToken(), inst.getSymbol(), nse);
                 })
                 .toList();
-        model.addAttribute("instruments", rows);
-        // token → nseSymbol map for inline JS lookup
-        var nseMap = rows.stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        InstrumentRow::symbolToken, InstrumentRow::nseSymbol));
-        model.addAttribute("nseSymbolMap", nseMap);
-        return "hedge/compare";
     }
 
     // ── Analyze ──────────────────────────────────────────────────────────────
 
-    @PostMapping(value = "/compare", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = {"/hedge/compare", "/api/hedge/compare"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> compare(@RequestBody HedgeComparisonRequest request) {
         try {
@@ -95,7 +109,7 @@ public class HedgeComparisonController {
 
     // ── Live price fetch ─────────────────────────────────────────────────────
 
-    @GetMapping(value = "/ltp/{symbolToken}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {"/hedge/ltp/{symbolToken}", "/api/hedge/ltp/{symbolToken}"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> ltp(@PathVariable String symbolToken) {
         try {
@@ -125,7 +139,7 @@ public class HedgeComparisonController {
     }
 
     /** GET /hedge/expiries?underlying=HDFCBANK  → sorted list of available expiry dates. */
-    @GetMapping(value = "/expiries", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {"/hedge/expiries", "/api/hedge/expiries"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> expiries(@RequestParam String underlying) {
         try {
@@ -139,7 +153,7 @@ public class HedgeComparisonController {
     }
 
     /** GET /hedge/strikes?underlying=HDFCBANK&expiry=YYYY-MM-DD  → sorted distinct strikes. */
-    @GetMapping(value = "/strikes", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {"/hedge/strikes", "/api/hedge/strikes"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> strikes(@RequestParam String underlying,
                                           @RequestParam String expiry) {
@@ -174,7 +188,7 @@ public class HedgeComparisonController {
 
     // ── Futures price fetch ──────────────────────────────────────────────────
 
-    @GetMapping(value = "/futures-price", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {"/hedge/futures-price", "/api/hedge/futures-price"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> futuresPrice(@RequestParam String underlying) {
         try {
@@ -202,7 +216,7 @@ public class HedgeComparisonController {
     // ── Option premium fetch ─────────────────────────────────────────────────
     // GET /hedge/option-premium?underlying=HDFCBANK&strike=670&type=PE&expiry=2024-11-28
 
-    @GetMapping(value = "/option-premium", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = {"/hedge/option-premium", "/api/hedge/option-premium"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> optionPremium(
             @RequestParam String underlying,
@@ -245,7 +259,7 @@ public class HedgeComparisonController {
 
     // ── Save to journal ──────────────────────────────────────────────────────
 
-    @PostMapping(value = "/journal", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = {"/hedge/journal", "/api/hedge/journal"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Object> saveToJournal(@RequestBody HedgeJournalRequest req) {
         try {

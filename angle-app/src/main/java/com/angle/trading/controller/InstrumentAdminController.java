@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -40,8 +39,9 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Controller
-@RequestMapping("/admin/instruments")
 @RequiredArgsConstructor
+// Page at /admin/instruments; its JSON endpoints answer under both /admin/instruments/**
+// (classic page, CSRF) and /api/admin/instruments/** (React; admin-only via SecurityConfig).
 public class InstrumentAdminController {
 
     private static final int LOOKUP_LIMIT = 15;
@@ -51,7 +51,7 @@ public class InstrumentAdminController {
 
     // ---------- HTML page ----------
 
-    @GetMapping
+    @GetMapping("/admin/instruments")
     public String page(Model model) {
         model.addAttribute("instruments", service.listAll());
         return "admin/instruments";
@@ -59,32 +59,32 @@ public class InstrumentAdminController {
 
     // ---------- REST ----------
 
-    @GetMapping("/data")
+    @GetMapping({"/admin/instruments/data", "/api/admin/instruments/data"})
     @ResponseBody
     public List<BiasInstrumentEntity> list() {
         return service.listAll();
     }
 
-    @PostMapping
+    @PostMapping({"/admin/instruments", "/api/admin/instruments"})
     @ResponseBody
     public BiasInstrumentEntity create(@RequestBody BiasInstrumentEntity in) {
         return service.create(in);
     }
 
-    @PutMapping("/{id}")
+    @PutMapping({"/admin/instruments/{id}", "/api/admin/instruments/{id}"})
     @ResponseBody
     public BiasInstrumentEntity update(@PathVariable Long id, @RequestBody BiasInstrumentEntity patch) {
         return service.update(id, patch);
     }
 
-    @PutMapping("/{id}/toggle")
+    @PutMapping({"/admin/instruments/{id}/toggle", "/api/admin/instruments/{id}/toggle"})
     @ResponseBody
     public Map<String, Object> toggle(@PathVariable Long id, @RequestParam boolean enabled) {
         service.toggleEnabled(id, enabled);
         return Map.of("id", id, "enabled", enabled);
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping({"/admin/instruments/{id}", "/api/admin/instruments/{id}"})
     @ResponseBody
     public Map<String, Object> delete(@PathVariable Long id) {
         service.delete(id);
@@ -98,7 +98,7 @@ public class InstrumentAdminController {
      * Angel scrip master (NSE cash equity segment). Skips any that are already
      * in the DB (by token). Returns a summary: added / skipped / not_found.
      */
-    @PostMapping("/bulk-seed")
+    @PostMapping({"/admin/instruments/bulk-seed", "/api/admin/instruments/bulk-seed"})
     @ResponseBody
     public Map<String, Object> bulkSeed() {
         // Top-50 F&O universe — NSE tickers (Angel symbol = "{TICKER}-EQ")
@@ -197,7 +197,7 @@ public class InstrumentAdminController {
      * Autocomplete against the loaded scrip master. Matches EITHER token or
      * substring of symbol/name. Case-insensitive. Cap results at {@code LOOKUP_LIMIT}.
      */
-    @GetMapping("/lookup")
+    @GetMapping("/admin/instruments/lookup")
     @ResponseBody
     public List<Map<String, String>> lookup(@RequestParam("q") String query) {
         if (query == null || query.isBlank()) return List.of();
@@ -225,5 +225,12 @@ public class InstrumentAdminController {
         m.put("exchange", i.exchSeg() == null ? "" : i.exchSeg());
         m.put("expiry",   i.expiry());
         return m;
+    }
+
+    /** Validation / duplicate-token errors → 400 {error} instead of a bare 500. */
+    @org.springframework.web.bind.annotation.ExceptionHandler(IllegalArgumentException.class)
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<Map<String, Object>> badRequest(IllegalArgumentException e) {
+        return org.springframework.http.ResponseEntity.badRequest().body(Map.of("error", String.valueOf(e.getMessage())));
     }
 }

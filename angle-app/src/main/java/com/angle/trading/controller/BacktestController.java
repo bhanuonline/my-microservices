@@ -125,4 +125,17 @@ public class BacktestController {
                 lotSize, sizingMode, fixedLots);
         return backtestService.run(req);
     }
+
+    /** Form data for the React Backtest page (admin-only via /api/backtest/**). */
+    @org.springframework.web.bind.annotation.GetMapping("/api/backtest/form")
+    @ResponseBody
+    public Map<String, Object> formJson() {
+        return Map.of(
+                "enabled", cardProperties.isEnabled(),
+                "instruments", instrumentService.listEnabled().stream()
+                        .map(i -> Map.of("symbol", String.valueOf(i.getSymbol()),
+                                "symbolToken", String.valueOf(i.getSymbolToken()),
+                                "exchange", String.valueOf(i.getExchange())))
+                        .toList());
+    }
 }

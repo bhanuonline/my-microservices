@@ -1,0 +1,61 @@
+### Phase 5 walkthrough: webhooks + rate limits.
+### Needs infra/auth-server on :8095 for tokens. For a local receiver, run the app with
+### --partner-api.webhooks.allow-private-targets=true (dev only) and e.g. `python3 -m http.server 9999`
+### (it answers 501 to POST: a handy way to watch retries), or use a request-bin service.
+@base = http://localhost:8110
+@auth = http://localhost:8095
+
+### 0. Token for ACME
+POST {{auth}}/oauth2/token
+Authorization: Basic partner-acme acme-secret
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=webhooks.manage orders.read orders.write products.read
+
+@token = PASTE_ACCESS_TOKEN_HERE
+
+### 1. Register → 201. Copy "secret" now: it is never shown again.
+POST {{base}}/v1/webhooks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"url": "http://127.0.0.1:9999/hook", "events": ["order.placed", "order.shipped", "job.completed"], "description": "local test"}
+
+@hook = PASTE_WEBHOOK_ID
+
+### 2. Send a test event → 202
+POST {{base}}/v1/webhooks/{{hook}}/ping
+Authorization: Bearer {{token}}
+
+### 3. Delivery log (newest first; ?status=FAILED&limit=20)
+GET {{base}}/v1/webhooks/{{hook}}/deliveries
+Authorization: Bearer {{token}}
+
+### 4. One delivery: exact payload + every attempt
+GET {{base}}/v1/webhooks/{{hook}}/deliveries/PASTE_DELIVERY_ID
+Authorization: Bearer {{token}}
+
+### 5. Redeliver (fresh retry budget, same webhook-id) → 202
+POST {{base}}/v1/webhooks/{{hook}}/deliveries/PASTE_DELIVERY_ID/redeliver
+Authorization: Bearer {{token}}
+
+### 6. Rotate the secret: both old and new sign for 24 h
+POST {{base}}/v1/webhooks/{{hook}}/rotate-secret
+Authorization: Bearer {{token}}
+
+### 7. Pause / resume (re-enabling clears the failure streak). Use the ETag from GET.
+PATCH {{base}}/v1/webhooks/{{hook}}
+Authorization: Bearer {{token}}
+If-Match: "0"
+Content-Type: application/merge-patch+json
+
+{"enabled": false}
+
+### 8. Rate limit headers on any call: RateLimit-Policy / RateLimit
+GET {{base}}/v1/orders?limit=1
+Authorization: Bearer {{token}}
+
+### 9. Delete (If-Match required) → 204
+DELETE {{base}}/v1/webhooks/{{hook}}
+Authorization: Bearer {{token}}
+If-Match: "1"

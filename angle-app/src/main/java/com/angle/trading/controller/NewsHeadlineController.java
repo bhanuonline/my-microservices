@@ -19,6 +19,7 @@ import java.util.Map;
  *
  *   GET  /news                          → HTML feed page
  *   GET  /api/news/headlines            → JSON list
+ *   GET  /api/news/overview             → JSON for the React page (list + counts + sources)
  *   POST /api/news/refresh              → force fetch now
  *   POST /api/news/tag                  → force AI-tagging pass
  */
@@ -38,25 +39,36 @@ public class NewsHeadlineController {
             @RequestParam(defaultValue = "100") int limit,
             Model model) {
 
-        List<NewsHeadlineEntity> headlines = service.findRecent(hours, source, sentiment, sector, limit);
-        long total24h = service.countLast24h();
-        long bullish  = headlines.stream().filter(h -> "BULLISH".equals(h.getSentiment())).count();
-        long bearish  = headlines.stream().filter(h -> "BEARISH".equals(h.getSentiment())).count();
-        long neutral  = headlines.stream().filter(h -> "NEUTRAL".equals(h.getSentiment())).count();
-
-        model.addAttribute("headlines",      headlines);
+        model.addAllAttributes(overview(source, sentiment, sector, hours, limit));
         model.addAttribute("selSource",      source == null ? "" : source);
         model.addAttribute("selSentiment",   sentiment == null ? "" : sentiment);
         model.addAttribute("selSector",      sector == null ? "" : sector);
         model.addAttribute("selHours",       hours);
-        model.addAttribute("total24h",       total24h);
-        model.addAttribute("bullish",        bullish);
-        model.addAttribute("bearish",        bearish);
-        model.addAttribute("neutral",        neutral);
-        model.addAttribute("sources",        props.getSources());
-        model.addAttribute("refreshSeconds", props.getPageRefreshSeconds());
-        model.addAttribute("enabled",        props.isEnabled());
         return "news/headlines";
+    }
+
+    /** Filtered headlines + sentiment counts + filter options. Shared by the page and the React API. */
+    @GetMapping("/api/news/overview")
+    @ResponseBody
+    public Map<String, Object> overview(
+            @RequestParam(required = false) String source,
+            @RequestParam(required = false) String sentiment,
+            @RequestParam(required = false) String sector,
+            @RequestParam(defaultValue = "24") int hours,
+            @RequestParam(defaultValue = "100") int limit) {
+        List<NewsHeadlineEntity> headlines = service.findRecent(hours, source, sentiment, sector, limit);
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("headlines",      headlines);
+        m.put("total24h",       service.countLast24h());
+        m.put("bullish",        headlines.stream().filter(h -> "BULLISH".equals(h.getSentiment())).count());
+        m.put("bearish",        headlines.stream().filter(h -> "BEARISH".equals(h.getSentiment())).count());
+        m.put("neutral",        headlines.stream().filter(h -> "NEUTRAL".equals(h.getSentiment())).count());
+        // Plain maps, not the @ConfigurationProperties objects (proxy-safe JSON).
+        m.put("sources",        props.getSources().stream()
+                .map(s -> Map.of("name", String.valueOf(s.getName()))).toList());
+        m.put("refreshSeconds", props.getPageRefreshSeconds());
+        m.put("enabled",        props.isEnabled());
+        return m;
     }
 
     @GetMapping("/api/news/headlines")

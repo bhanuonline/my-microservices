@@ -1,0 +1,555 @@
+{
+  "consumer": {
+    "name": "partner-api-java-sdk"
+  },
+  "interactions": [
+    {
+      "description": "SDK: get a product that does not exist",
+      "request": {
+        "headers": {
+          "Authorization": "Bearer token"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/v2/products/00000000-0000-4000-8000-000000000000"
+      },
+      "response": {
+        "body": {
+          "errorCode": "PRD-404-001",
+          "status": 404,
+          "title": "Product not found",
+          "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+        },
+        "headers": {
+          "Content-Type": "application/problem+json"
+        },
+        "matchingRules": {
+          "body": {
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.title": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traceId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/problem\\+json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 404
+      }
+    },
+    {
+      "description": "SDK: merge-patch a v2 product with If-Match",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with stock, ETag known"
+        }
+      ],
+      "request": {
+        "body": {
+          "stockQuantity": 7
+        },
+        "generators": {
+          "header": {
+            "If-Match": {
+              "dataType": "STRING",
+              "expression": "${etag}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer token",
+          "Content-Type": "application/merge-patch+json",
+          "If-Match": "\"3\""
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            },
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/merge-patch\\+json.*"
+                }
+              ]
+            }
+          }
+        },
+        "method": "PATCH",
+        "path": "/v2/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03"
+      },
+      "response": {
+        "body": {
+          "id": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+          "stockQuantity": 7
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8",
+          "ETag": "\"4\""
+        },
+        "matchingRules": {
+          "body": {
+            "$.stockQuantity": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            },
+            "ETag": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\"\\d+\""
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "SDK: get a v2 product",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with stock"
+        }
+      ],
+      "request": {
+        "headers": {
+          "Authorization": "Bearer token",
+          "X-Request-Id": "8c0e1a52-0f7a-4d5e-a3c2-3a8b7a0f9e11"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            },
+            "X-Request-Id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": ".+"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/v2/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03"
+      },
+      "response": {
+        "body": {
+          "id": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+          "name": "Domain-Driven Design",
+          "price": {
+            "amountMinor": 349900,
+            "currency": "INR"
+          },
+          "sku": "BK-DDD-01",
+          "status": "ACTIVE",
+          "stockQuantity": 50
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8",
+          "ETag": "\"3\""
+        },
+        "matchingRules": {
+          "body": {
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.price.amountMinor": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.price.currency": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[A-Z]{3}"
+                }
+              ]
+            },
+            "$.sku": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "DRAFT|ACTIVE|OUT_OF_STOCK|DISCONTINUED"
+                }
+              ]
+            },
+            "$.stockQuantity": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            },
+            "ETag": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\"\\d+\""
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "SDK: list active v2 products, one page",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with stock"
+        }
+      ],
+      "request": {
+        "headers": {
+          "Authorization": "Bearer token"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/v2/products",
+        "query": {
+          "limit": [
+            "100"
+          ],
+          "status": [
+            "ACTIVE"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "data": [
+            {
+              "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+              "price": {
+                "amountMinor": 349900
+              },
+              "status": "ACTIVE"
+            }
+          ],
+          "page": {
+            "limit": 100
+          }
+        },
+        "generators": {
+          "body": {
+            "$.data[*].id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.data": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.data[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.data[*].price.amountMinor": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.page.limit": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "SDK: place an order with a generated Idempotency-Key",
+      "providerStates": [
+        {
+          "name": "partner-acme owns active product 0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03 with stock"
+        }
+      ],
+      "request": {
+        "body": {
+          "externalReference": "SDK-PACT-1",
+          "items": [
+            {
+              "productId": "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03",
+              "quantity": 1
+            }
+          ],
+          "shippingAddress": {
+            "city": "Bengaluru",
+            "country": "IN",
+            "line1": "12 MG Road",
+            "postalCode": "560001",
+            "recipient": "Asha Rao"
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer token",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "6a1f3c9e-2b4d-4e8f-9a0b-1c2d3e4f5a6b"
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "Bearer .+"
+                }
+              ]
+            },
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            },
+            "Idempotency-Key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/v1/orders"
+      },
+      "response": {
+        "body": {
+          "id": "e2490de5-5bd3-43d5-b7c4-526e33f71304",
+          "status": "PLACED",
+          "total": {
+            "amount": "3499.00"
+          }
+        },
+        "generators": {
+          "body": {
+            "$.id": {
+              "type": "Uuid"
+            }
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=UTF-8",
+          "Location": "http://localhost/v1/orders/5c1e2f3a-0000-4000-8000-000000000001"
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.total.amount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "\\d+\\.\\d{2}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json(;\\s?charset=[\\w\\-]+)?"
+                }
+              ]
+            },
+            "Location": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": ".*/v1/orders/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.6.14"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "partner-api"
+  }
+}

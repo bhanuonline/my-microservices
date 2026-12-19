@@ -1,0 +1,4 @@
+sku,name,category,price_amount,price_currency,stock_quantity,description,status
+IMP-PM-001,Desk Lamp,HOME,1499.00,INR,40,"LED, warm white",ACTIVE
+IMP-PM-002,Bad Price,HOME,abc,INR,10,,ACTIVE
+IMP-PM-003,"=HYPERLINK(""http://evil"")",HOME,99.00,INR,5,,ACTIVE

@@ -47,13 +47,16 @@ public class TwoFactorAuthenticationFilter extends OncePerRequestFilter {
             "/auth/signup",
             "/auth/access-denied",
             "/logout",
-            "/favicon.ico"
+            "/favicon.ico",
+            "/app/index.html"  // SPA shell (forward target of SpaController)
     );
 
     private static final Set<String> EXEMPT_PREFIX = Set.of(
             "/css/", "/js/", "/images/", "/webjars/",
             "/auth/",     // all other /auth/* (verify-email, forgot, 2fa post)
-            "/api/",      // API chain is separate; stateless Basic Auth
+            "/app/auth/",   // React sign-in pages (incl. the 2FA page itself — else redirect loop)
+            "/app/assets/", // React bundle, needed to render those pages
+            "/api/",      // API chain is separate (ApiTwoFactorGuardFilter guards it)
             "/actuator/"  // separate chain
     );
 

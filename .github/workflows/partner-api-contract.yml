@@ -1,0 +1,209 @@
+# =====================================================================
+# partner-api contract gate (Phase 7).
+#
+# 1. `mvn test` runs, among everything else:
+#      - OpenApiContractTest: style-guide linter + breaking-change gate against
+#        services/partner-api/contract/public-v1.json and public-v2.json (one per major version)
+#      - PartnerApiProviderPactTest: every consumer pact verified against the real API
+#      - MySqlIntegrationTest: Testcontainers (Docker is available on GitHub runners)
+# 2. oasdiff compares each approved contract on the base branch with the one in the PR:
+#    an independent second opinion, and a readable changelog in the job summary.
+# =====================================================================
+
+name: partner-api contract
+
+on:
+  pull_request:
+    paths:
+      - 'services/partner-api/**'
+      - 'services/partner-gateway/**'
+      - '.github/workflows/partner-api-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/partner-api/**'
+      - 'services/partner-gateway/**'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/partner-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # the base branch is needed for the oasdiff comparison
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # Built from the module directory: the root reactor has an unrelated broken module.
+      - name: Tests, API lint, contract gate, Pact verification
+        run: mvn -B -ntp test
+
+      - name: Keep the generated OpenAPI document and pacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: partner-api-contract
+          path: |
+            services/partner-api/target/openapi/
+            services/partner-api/target/pacts/
+
+      - name: Contract changelog vs base branch (oasdiff)
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "## partner-api contract changes" >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          for group in public-v1 public-v2; do
+            if ! git show "origin/${{ github.base_ref }}:services/partner-api/contract/${group}.json" > "/tmp/${group}-base.json" 2>/dev/null; then
+              echo "### ${group}: new contract (nothing to compare)" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            cp "contract/${group}.json" "/tmp/${group}-head.json"
+            {
+              echo "### ${group}"
+              docker run --rm -v /tmp:/specs tufin/oasdiff changelog "/specs/${group}-base.json" "/specs/${group}-head.json" --format markdown
+            } >> "$GITHUB_STEP_SUMMARY"
+            docker run --rm -v /tmp:/specs tufin/oasdiff breaking "/specs/${group}-base.json" "/specs/${group}-head.json" --fail-on ERR || status=1
+          done
+          exit $status
+
+  # Phase 11: SDKs are generated from the approved contracts, so they are rebuilt and tested
+  # whenever the service changes. The Java SDK's tests record a pact; the copy the service
+  # verifies (src/test/resources/pacts) must match it, or the provider would be checked
+  # against a stale expectation.
+  sdks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/partner-api/sdk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Java SDK (generate, compile, unit + Pact consumer tests)
+        working-directory: services/partner-api/sdk/java
+        run: mvn -B -ntp test
+
+      - name: Service's copy of the SDK pact is current
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          def load(p):
+              d = json.load(open(p))
+              d.pop('metadata', None)
+              d['interactions'] = sorted(d['interactions'], key=lambda i: i['description'])
+              return d
+          a = load('java/target/pacts/partner-api-java-sdk-partner-api.json')
+          b = load('../src/test/resources/pacts/partner-api-java-sdk-partner-api.json')
+          if a != b:
+              sys.exit('SDK pact changed: copy sdk/java/target/pacts/partner-api-java-sdk-partner-api.json '
+                       'into src/test/resources/pacts/ and run the provider verification')
+          print('SDK pact matches the verified copy')
+          PY
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: services/partner-api/sdk/typescript/package-lock.json
+
+      - name: TypeScript SDK (generate, compile, tests)
+        working-directory: services/partner-api/sdk/typescript
+        run: |
+          mvn -B -ntp -q dependency:get -Dartifact=org.openapitools:openapi-generator-cli:7.10.0
+          npm ci
+          npm test
+
+  # Phase 12: the k6 smoke scenario against the real jar, with real JWT validation (throw-away
+  # key, see load/tools/MintTokens.java). About a second of traffic: it proves the load scripts
+  # still fit the API. The long scenarios (load/stress/spike/soak) belong in a scheduled job
+  # against a production-like environment (docs/load-testing.md).
+  load-smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/partner-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Build the service
+        run: mvn -B -ntp -q -DskipTests package
+
+      - name: k6 smoke + races + ratelimit
+        working-directory: services/partner-api/load
+        run: PRODUCTS=10 ./run-local.sh smoke races ratelimit
+
+      - name: Keep the summaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: partner-api-load-smoke
+          path: services/partner-api/load/results/
+
+  # Phase 13: the partner edge gateway. Its tests run a real Netty server with real JWT
+  # validation against a stub backend (no Docker needed).
+  gateway:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/partner-gateway
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Gateway tests (routing, edge auth, limits, resilience)
+        run: mvn -B -ntp test
+
+
+  # Phase 14: the developer portal is generated from the approved contracts; a contract change
+  # that breaks a page, a link or the console's operation list fails here.
+  portal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/partner-api/portal
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: services/partner-api/portal/package-lock.json
+
+      - run: npm ci
+
+      - name: Build and check the site
+        run: npm test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: developer-portal
+          path: services/partner-api/portal/dist

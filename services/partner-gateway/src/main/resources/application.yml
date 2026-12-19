@@ -1,0 +1,94 @@
+# partner-gateway: the edge in front of partner-api. See partner-api/docs/gateway.md.
+server:
+  port: 8100
+  shutdown: graceful          # finish in-flight requests on deploy/scale-in
+
+spring:
+  application:
+    name: partner-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 2000            # ms; per-route values in Routes override
+        response-timeout: 10s
+        pool:
+          max-idle-time: 30s             # drop idle backend connections before the backend does
+          max-life-time: 5m
+      x-forwarded:
+        enabled: true                    # sets X-Forwarded-For/Proto/Host/Port for partner-api
+        prefix-enabled: false
+      metrics:
+        enabled: true                    # spring_cloud_gateway_requests_seconds{routeId,status,...}
+
+partner-gateway:
+  backend-uri: ${BACKEND_URI:http://localhost:8110}
+  problem-base-uri: https://api.example.com/problems/
+  timeouts:
+    standard: 10s
+    transfer: 120s
+    connect: 2s
+  body:
+    max: 1MB
+    upload: 6MB
+  # Per-IP is a flood floor, set ABOVE the per-partner limit: many partners send everything from
+  # one NAT/egress address, and the IP limit must never be what throttles a legitimate partner
+  # (the k6 races scenario through the gateway hit exactly that with IP 100/s < partner 200/s).
+  ip-limit:
+    capacity: 2000         # burst
+    per-second: 1000       # sustained, per client IP, per gateway instance
+  partner-limit:
+    capacity: 400
+    per-second: 200
+  trusted-proxies: ${TRUSTED_PROXIES:}   # comma-separated load balancer IPs, if any
+  cors-origins: ${CORS_ORIGINS:}         # e.g. https://developers.example.com (portal "Try it"); empty = no CORS
+  security:
+    issuer: ${AUTH_ISSUER:http://localhost:8095}
+    jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8095/oauth2/jwks}
+    audience: partner-api
+    clock-skew: 30s
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      partner-api:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50              # % of transport failures/timeouts that opens it
+        slow-call-duration-threshold: 5s
+        slow-call-rate-threshold: 80            # mostly slow calls also open it (a hanging backend)
+        wait-duration-in-open-state: 10s        # = Retry-After on GEN-503-001
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  timelimiter:
+    instances:
+      partner-api:
+        # Above the longest route timeout: the per-route response timeout is what fires (→ 504);
+        # the time limiter (default 1 s!) must not cut downloads short.
+        timeout-duration: 130s
+
+# Operations endpoints on a separate port that is not published to partners.
+management:
+  server:
+    port: 8101
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus, gateway
+  endpoint:
+    gateway:
+      enabled: true        # read-only route listing: GET /actuator/gateway/routes
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: partner-gateway
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}

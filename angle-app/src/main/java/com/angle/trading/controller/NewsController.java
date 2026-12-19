@@ -50,6 +50,36 @@ public class NewsController {
 
     // ---------- JSON API ----------
 
+    /** Everything the admin News page shows, windows resolved against the defaults (React; admin-only via /api/admin/**). */
+    @GetMapping("/api/admin/news/overview")
+    @ResponseBody
+    public Map<String, Object> overview() {
+        int before = props.getDefaultWindowBefore();
+        int after  = props.getDefaultWindowAfter();
+        java.util.function.Function<List<NewsEvent>, List<Map<String, Object>>> rows = list -> list.stream()
+                .map(e -> {
+                    Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("name",            e.getName());
+                    m.put("dateTime",        String.valueOf(e.getDateTime()));
+                    m.put("severity",        e.getSeverity());
+                    m.put("windowBefore",    e.windowBeforeOr(before));
+                    m.put("windowAfter",     e.windowAfterOr(after));
+                    m.put("affectedSymbols", e.getAffectedSymbols() == null ? List.of() : e.getAffectedSymbols());
+                    return m;
+                })
+                .toList();
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("enabled",       props.isEnabled());
+        m.put("severity",      props.getBlockSeverity());
+        m.put("defaultBefore", before);
+        m.put("defaultAfter",  after);
+        m.put("snapshot",      calendarService.snapshot());
+        m.put("active",        rows.apply(calendarService.active()));
+        m.put("upcoming",      rows.apply(calendarService.upcoming(7)));
+        m.put("all",           rows.apply(calendarService.all()));
+        return m;
+    }
+
     @GetMapping("/api/news/status")
     @ResponseBody
     public NewsCalendarService.Snapshot status() {

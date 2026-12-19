@@ -41,3 +41,6 @@ logs/
 # Docs site (MkDocs Material)
 .venv-docs/
 site/
+
+# kafka-lab Phase 10: generated lab certificates/keys (kafka-secure/gen-certs.sh)
+kafka-secure/certs/

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Same conventions as common-lib's logback-observability.xml (which this module can't depend on):
+    default            → JSON (Logstash encoder) for Loki/promtail: traceId, spanId, requestId as fields.
+                         Grafana's Loki datasource turns "traceId" into a link to the Zipkin trace.
+    profile `local`    → readable text.
+  requestId = the client-facing X-Request-Id / problem traceId; traceId = the distributed trace.
+  Logging both on every line connects a partner's support ticket to the trace.
+-->
+<configuration>
+    <springProperty name="appName" source="spring.application.name" defaultValue="partner-api"/>
+
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <customFields>{"service":"${appName}"}</customFields>
+            <timeZone>UTC</timeZone>
+            <fieldNames>
+                <timestamp>@timestamp</timestamp>
+                <version>@version</version>
+                <logger>logger_name</logger>
+                <thread>thread_name</thread>
+                <levelValue>level_value</levelValue>
+                <stackTrace>stack_trace</stackTrace>
+            </fieldNames>
+        </encoder>
+    </appender>
+
+    <appender name="TEXT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%X{traceId:-},%X{spanId:-}] [req=%X{requestId:-}] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <springProfile name="local">
+        <root level="INFO"><appender-ref ref="TEXT"/></root>
+    </springProfile>
+    <springProfile name="!local">
+        <root level="INFO"><appender-ref ref="JSON"/></root>
+    </springProfile>
+
+    <logger name="org.hibernate.SQL" level="INFO"/>
+    <logger name="net.ttddyy.dsproxy" level="WARN"/>
+    <!-- Hibernate logs every SQL error at ERROR before our code sees it, including the unique-key
+         violations that are an expected, handled outcome (two requests racing on one
+         Idempotency-Key → 409 GEN-409-003). Under load that produced hundreds of ERROR lines per
+         minute for correct behaviour (k6 races/stress runs). Our handlers log what matters:
+         GlobalExceptionHandler logs unhandled integrity violations (WARN) and other failures (ERROR). -->
+    <logger name="org.hibernate.engine.jdbc.spi.SqlExceptionHelper" level="OFF"/>
+</configuration>

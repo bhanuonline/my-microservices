@@ -1,0 +1,116 @@
+### Partner API walkthrough (IntelliJ HTTP client / VS Code REST Client)
+### Needs infra/auth-server on :8095 (inmemory profile) for tokens.
+@base = http://localhost:8110
+@auth = http://localhost:8095
+
+### 0a. Token for partner ACME (read + write) — copy access_token into @token below
+POST {{auth}}/oauth2/token
+Authorization: Basic partner-acme acme-secret
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=products.read products.write
+
+### 0b. Token for partner GLOBEX (read-only)
+POST {{auth}}/oauth2/token
+Authorization: Basic partner-globex globex-secret
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=products.read
+
+@token = PASTE_ACCESS_TOKEN_HERE
+
+### No token → 401 SEC-401-001 + WWW-Authenticate: Bearer
+GET {{base}}/v1/products
+
+### Operator stats (HTTP Basic, role OPS)
+GET {{base}}/internal/v1/stats
+Authorization: Basic ops ops-password
+
+### API entry point
+GET {{base}}/v1
+
+### Search: filter + sort + page + sparse fields
+GET {{base}}/v1/products?category=ELECTRONICS&status=ACTIVE&sort=-price&size=2&fields=name,price
+Authorization: Bearer {{token}}
+
+### Get one (note the ETag)
+GET {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03
+Authorization: Bearer {{token}}
+
+### Conditional GET → 304
+GET {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03
+Authorization: Bearer {{token}}
+If-None-Match: "0"
+
+### Create → 201 + Location + ETag
+POST {{base}}/v1/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+X-Request-Id: partner-demo-0001
+
+{
+  "sku": "LAP-PRO-16",
+  "name": "Laptop Pro 16",
+  "category": "ELECTRONICS",
+  "price": { "amount": "189999.00", "currency": "INR" },
+  "stockQuantity": 10,
+  "status": "ACTIVE"
+}
+
+### Validation error → 422 problem+json
+POST {{base}}/v1/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "sku": "bad sku", "name": "", "category": "x", "price": { "amount": "1.999", "currency": "INR" }, "stockQuantity": -1 }
+
+### Mass assignment attempt → 400 GEN-400-002
+POST {{base}}/v1/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "hack", "sku": "X-1", "name": "n", "category": "TOOLS", "price": { "amount": "1.00", "currency": "INR" }, "stockQuantity": 1 }
+
+### PUT without If-Match → 428
+PUT {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "DDD (2nd ed.)", "category": "BOOKS", "price": { "amount": "3999.00", "currency": "INR" }, "stockQuantity": 100, "status": "ACTIVE" }
+
+### PUT with current ETag → 200 (ETag becomes "1"; repeating it → 412)
+PUT {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a03
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: "0"
+
+{ "name": "DDD (2nd ed.)", "category": "BOOKS", "price": { "amount": "3999.00", "currency": "INR" }, "stockQuantity": 100, "status": "ACTIVE" }
+
+### Merge patch: change price only (currency kept), clear description
+PATCH {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a02
+Authorization: Bearer {{token}}
+Content-Type: application/merge-patch+json
+If-Match: "0"
+
+{ "price": { "amount": "74999.00" }, "description": null }
+
+### Business rule → 422 PRD-422-002 (ACTIVE product cannot have zero stock). "*" skips the ETag check (demo only)
+PATCH {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01
+Authorization: Bearer {{token}}
+Content-Type: application/merge-patch+json
+If-Match: *
+
+{ "stockQuantity": 0 }
+
+### Ownership: a04 belongs to partner-globex → 404 for ACME (not 403: existence is not revealed)
+GET {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a04
+Authorization: Bearer {{token}}
+
+### Soft delete → 204
+DELETE {{base}}/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01
+Authorization: Bearer {{token}}
+If-Match: *
+
+### Operator restore (role OPS_ADMIN) → 204
+POST {{base}}/internal/v1/products/0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01/restore
+Authorization: Basic ops-admin ops-admin-password

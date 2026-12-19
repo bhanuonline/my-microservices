@@ -1,0 +1,43 @@
+/* Generated from static/css/live-chart.css: scoped under .lc-page. Edit freely. */
+.lc-page { max-width:1600px; margin:0 auto; padding:24px; }
+.lc-page .head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap; gap:16px; }
+.lc-page .head-left h1 { margin:0; font-size:24px; font-weight:700; letter-spacing:-.02em; }
+.lc-page .subtitle { color:var(--muted); font-size:12.5px; margin-top:4px; }
+.lc-page .head-right { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.lc-page select { background:var(--surface); color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font:inherit; font-size:13px; cursor:pointer; }
+.lc-page .interval-tabs { display:flex; gap:2px; background:var(--surface-2); padding:3px; border-radius:10px; border:1px solid var(--border); }
+.lc-page .interval-tabs a { padding:7px 14px; border-radius:7px; text-decoration:none; color:var(--muted); font-size:12.5px; font-weight:600; }
+.lc-page .interval-tabs a:hover { color:var(--ink); }
+.lc-page .interval-tabs a.on { background:var(--primary); color:#fff; }
+.lc-page .price-hero { display:flex; align-items:baseline; gap:16px; margin-bottom:14px; }
+.lc-page .price-hero .ltp { font-family:'IBM Plex Mono', monospace; font-size:34px; font-weight:600; letter-spacing:-.01em; }
+.lc-page .price-hero .ltp.up { color:var(--up); }
+.lc-page .price-hero .ltp.down { color:var(--down); }
+.lc-page .price-hero .change { font-family:'IBM Plex Mono', monospace; font-size:15px; padding:5px 12px; border-radius:6px; }
+.lc-page .price-hero .change.up { background:var(--up-2); color:var(--up); }
+.lc-page .price-hero .change.down { background:var(--down-2); color:var(--down); }
+.lc-page .toolbar { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-bottom:12px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; font-size:12.5px; }
+.lc-page .toolbar label { display:inline-flex; align-items:center; gap:5px; cursor:pointer; user-select:none; }
+.lc-page .toolbar input[type=checkbox] { accent-color:var(--primary); }
+.lc-page .toolbar .sep { width:1px; height:16px; background:var(--border); }
+.lc-page .toolbar .lbl { color:var(--faint); }
+.lc-page .preset-btn { font:inherit; font-size:12px; font-weight:600; background:var(--surface-2); color:var(--muted); border:1px solid var(--border); border-radius:7px; padding:5px 10px; cursor:pointer; transition:all .12s ease; }
+.lc-page .preset-btn:hover { color:var(--ink); background:var(--primary-2); border-color:var(--primary); }
+.lc-page .preset-btn.active { color:#fff; background:var(--primary); border-color:var(--primary); }
+.lc-page .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:8px; box-shadow:0 4px 12px rgba(0,0,0,.3); }
+.lc-page #chart { width:100%; height:420px; }
+.lc-page #rsiChart { width:100%; height:110px; margin-top:4px; }
+.lc-page #macdChart { width:100%; height:110px; margin-top:4px; }
+.lc-page #volChart { width:100%; height:90px; margin-top:4px; }
+.lc-page .pane-label { font-size:10.5px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; padding:6px 8px 2px; }
+.lc-page .status-bar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; font-size:12px; color:var(--muted); }
+.lc-page .status-bar .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+.lc-page .status-bar .live .dot { background:var(--up); animation:lc-pulse 1.6s ease infinite; }
+.lc-page .status-bar .off  .dot { background:var(--down); }
+@keyframes lc-pulse { 0%,100% { opacity:1 } 50% { opacity:.4 } }
+.lc-page .marker-popover { position:fixed; z-index:100; display:none; background:var(--surface); border:1px solid var(--primary); border-radius:10px; padding:12px 14px; box-shadow:0 12px 28px rgba(0,0,0,.4); font-size:12.5px; min-width:240px; max-width:340px; }
+.lc-page .marker-popover h4 { margin:0 0 8px; font-size:13px; font-weight:700; }
+.lc-page .marker-popover .row { display:flex; justify-content:space-between; padding:3px 0; }
+.lc-page .marker-popover .row .k { color:var(--muted); }
+.lc-page .marker-popover .row .v { font-family:'IBM Plex Mono', monospace; font-weight:600; }
+.lc-page .marker-popover .rationale { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); color:var(--muted); font-size:11.5px; line-height:1.55; }

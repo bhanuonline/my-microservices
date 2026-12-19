@@ -1,0 +1,90 @@
+# kafka-lab Phase 10: a SECURED single-node Kafka (KRaft) — SASL + ACLs.
+#
+#   docker compose -f kafka-secure-compose.yml up -d
+#   cd services/kafka-lab && mvn spring-boot:run -Dspring-boot.run.profiles=secure
+#
+# Listeners
+#   EXTERNAL  localhost:9094        SASL_PLAINTEXT  PLAIN + SCRAM-SHA-512   (apps on the host)
+#   INTERNAL  my-kafka-secure:29094 SASL_PLAINTEXT  PLAIN                   (containers, inter-broker)
+#   CONTROLLER                      PLAINTEXT                               (KRaft quorum, never exposed)
+# Users
+#   admin / admin-secret            PLAIN, super user (bypasses ACLs) — operators and tools only
+#   alice / alice-secret, bob / bob-secret   PLAIN demo users, NO ACLs at start
+#   kafka-lab / kafka-lab-secret    SCRAM-SHA-512, created by kafka-secure-init with least-privilege ACLs
+# Kafka UI (as admin): http://localhost:8086
+#
+# SASL_PLAINTEXT sends PLAIN passwords in clear text — fine on localhost, never on a network. For TLS see
+# docs/kafka/10-security.md ("Adding TLS") and kafka-secure/gen-certs.sh.
+# Listener names deliberately avoid "SASL_"/"SSL" prefixes: the cp-kafka image would otherwise demand a
+# JAAS FILE via KAFKA_OPTS; inline listener.name.*.sasl.jaas.config is enough.
+version: "3.8"
+
+services:
+  kafka-secure:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: my-kafka-secure
+    ports:
+      - "9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@my-kafka-secure:29095
+      KAFKA_LISTENERS: INTERNAL://:29094,CONTROLLER://:29095,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://my-kafka-secure:29094,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:SASL_PLAINTEXT,EXTERNAL:SASL_PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # ── authentication ──
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN,SCRAM-SHA-512
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      # env → property: "_" = ".", "___" = "-"  (listener.name.external.scram-sha-512.sasl.jaas.config)
+      KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="admin" password="admin-secret" user_admin="admin-secret";
+      KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        user_admin="admin-secret" user_alice="alice-secret" user_bob="bob-secret";
+      KAFKA_LISTENER_NAME_EXTERNAL_SCRAM___SHA___512_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.scram.ScramLoginModule required;
+      # ── authorization ──
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      # ANONYMOUS = broker ↔ controller over the PLAINTEXT controller listener
+      KAFKA_SUPER_USERS: User:admin;User:ANONYMOUS
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+      # ── single node ──
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: U2VjdXJlS2Fma2FMYWIwMQ
+    volumes:
+      - kafka_secure_data:/var/lib/kafka/data
+
+  # One-shot: SCRAM user for the app + its ACLs (idempotent — safe to re-run)
+  kafka-secure-init:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: my-kafka-secure-init
+    depends_on:
+      - kafka-secure
+    volumes:
+      - ./kafka-secure:/scripts:ro
+    entrypoint: ["bash", "/scripts/init-acls.sh"]
+    restart: "no"
+
+  kafka-ui-secure:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui-secure
+    depends_on:
+      - kafka-secure
+    ports:
+      - "8086:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: secure
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: my-kafka-secure:29094
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: PLAIN
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG: org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="admin-secret";
+
+volumes:
+  kafka_secure_data:
+    driver: local

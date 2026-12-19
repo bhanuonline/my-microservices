@@ -1,0 +1,14 @@
+# Profile "secure": run against kafka-secure-compose.yml
+#   mvn spring-boot:run -Dspring-boot.run.profiles=secure
+# The app authenticates as the least-privilege SCRAM user created by kafka-secure/init-acls.sh.
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+
+kafka-lab:
+  security:
+    enabled: true
+    protocol: SASL_PLAINTEXT        # SASL_SSL once TLS is added (+ truststore-location/-password)
+    mechanism: SCRAM-SHA-512
+    username: ${KAFKA_LAB_USERNAME:kafka-lab}
+    password: ${KAFKA_LAB_PASSWORD:kafka-lab-secret}   # dev default only — inject from a secret store

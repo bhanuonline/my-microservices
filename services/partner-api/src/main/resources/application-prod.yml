@@ -1,0 +1,23 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod,mysql). ProductionReadinessCheck refuses to
+# start while any dev default is in effect: set CURSOR_SECRET, WEBHOOK_ENCRYPTION_KEY,
+# OPS_PASSWORD_HASH, OPS_ADMIN_PASSWORD_HASH, PROMETHEUS_PASSWORD_HASH, AUTH_ISSUER and AUTH_JWKS_URI (https).
+# Redis: REDIS_HOST, REDIS_PORT, REDIS_PASSWORD (on by default here).
+springdoc:
+  swagger-ui:
+    enabled: false        # no interactive console in prod; the OpenAPI document stays published
+management:
+  info:
+    git:
+      mode: simple
+  endpoint:
+    health:
+      show-components: never
+logging:
+  level:
+    root: INFO
+    AUDIT: INFO
+partner-api:
+  redis:
+    # Production runs several instances: without shared buckets each one would allow the full
+    # limit (N× the plan). Set REDIS_ENABLED=false only for a deliberately single-instance setup.
+    enabled: ${REDIS_ENABLED:true}

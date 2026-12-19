@@ -1,0 +1,28 @@
+/* Generated from /private/tmp/claude-501/s/901222014790/scratchpad/ic.inline.css: scoped under .ic-page. Edit freely. */
+.ic-page { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+.ic-page h1 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+.ic-page .sub { color: var(--faint); font-size: 13px; margin: 0 0 20px; }
+.ic-page .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; align-items: center; }
+.ic-page .toolbar button, .ic-page .toolbar a { padding: 7px 14px; border-radius: 7px; font: 600 12px 'Inter', sans-serif; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.ic-page .toolbar button:hover, .ic-page .toolbar a:hover { background: var(--hover); }
+.ic-page .toolbar button.danger { border-color: #e55; color: #e55; }
+.ic-page .toolbar button.danger:hover { background: #fff0f0; }
+.ic-page .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+.ic-page .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; min-width: 140px; }
+.ic-page .stat .lbl { font-size: 11px; color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.ic-page .stat .val { font-size: 22px; font-weight: 700; }
+.ic-page .pill { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.ic-page .pill.on { background: #e6f9ee; color: #1a7f4b; }
+.ic-page .pill.off { background: #fef2f2; color: #b91c1c; }
+.ic-page table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ic-page th { text-align: left; padding: 8px 12px; background: var(--surface); border-bottom: 2px solid var(--border); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); }
+.ic-page td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+.ic-page tr:hover td { background: var(--hover); }
+.ic-page .empty { color: var(--faint); font-size: 13px; padding: 20px 0; }
+.ic-page .section { margin-bottom: 32px; }
+.ic-page .section h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.ic-page .refresh-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; }
+.ic-page .refresh-form label { font-size: 12px; font-weight: 600; color: var(--faint); display: block; margin-bottom: 4px; }
+.ic-page .refresh-form input, .ic-page .refresh-form select { padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 13px; height: 34px; }
+.ic-page #toast { display:none; position:fixed; bottom:24px; right:24px; background:#1a7f4b; color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; font-weight:600; z-index:999; }
+.ic-page #toast.err { background:#b91c1c; }

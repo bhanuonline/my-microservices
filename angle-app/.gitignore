@@ -27,3 +27,6 @@ logs/
 
 # Reports — generated at close-of-day, don't commit personal trading history
 reports/
+
+# React build output (npm run build in frontend/)
+src/main/resources/static/app/

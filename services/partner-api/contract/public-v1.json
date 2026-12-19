@@ -1,0 +1,3905 @@
+{
+  "components" : {
+    "headers" : {
+      "ETag" : {
+        "description" : "Strong entity tag of the returned representation. Send it back in If-Match / If-None-Match.",
+        "schema" : {
+          "example" : "\"3\"",
+          "type" : "string"
+        }
+      },
+      "X-Request-Id" : {
+        "description" : "Correlation id of this request; equals `traceId` in error bodies. Send your own to correlate.",
+        "schema" : {
+          "example" : "6c4f8c7e-2b1a-4e4b-9f53-9a1f0d1b2c3d",
+          "type" : "string"
+        }
+      }
+    },
+    "responses" : {
+      "BadRequest" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Malformed request, unknown/read-only field or invalid parameter (GEN-400-*)"
+      },
+      "Conflict" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Duplicate (PRD-409-001) or concurrent modification (GEN-409-001)"
+      },
+      "Forbidden" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Authenticated, but the token lacks the scope (SEC-403-001) or the account lacks the role (SEC-403-002)"
+      },
+      "InternalError" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Unexpected error; quote traceId to support (GEN-500-001)"
+      },
+      "NotAcceptable" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "The Accept header excludes application/json (GEN-406-001)"
+      },
+      "NotFound" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "The resource does not exist, was deleted, or belongs to another partner (e.g. PRD-404-001)"
+      },
+      "PreconditionFailed" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "If-Match does not match the current ETag; re-fetch and retry (GEN-412-001)"
+      },
+      "PreconditionRequired" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "If-Match header is required for this operation (GEN-428-001)"
+      },
+      "TooManyRequests" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Rate limit exceeded (GEN-429-001) or too many active jobs (JOB-429-001). Wait Retry-After seconds. Every response carries RateLimit-Policy and RateLimit headers."
+      },
+      "Unauthorized" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Missing, invalid or expired credentials (SEC-401-*). See WWW-Authenticate."
+      },
+      "UnprocessableEntity" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Field validation (GEN-422-001) or business rule (PRD-422-*) failed"
+      },
+      "UnsupportedMediaType" : {
+        "content" : {
+          "application/problem+json" : {
+            "schema" : {
+              "$ref" : "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description" : "Wrong Content-Type (GEN-415-001)"
+      }
+    },
+    "schemas" : {
+      "ApiRoot" : {
+        "description" : "API entry point",
+        "properties" : {
+          "links" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "name" : {
+            "example" : "Partner API",
+            "type" : "string"
+          },
+          "version" : {
+            "example" : "v1",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BatchCreateOrdersRequest" : {
+        "properties" : {
+          "orders" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreateOrderRequest"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "orders" ],
+        "type" : "object"
+      },
+      "BatchCreateOrdersResponse" : {
+        "description" : "Per-item outcome (HTTP 207 Multi-Status)",
+        "properties" : {
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BatchResult"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/BatchSummary"
+          }
+        },
+        "type" : "object"
+      },
+      "BatchResult" : {
+        "properties" : {
+          "error" : {
+            "$ref" : "#/components/schemas/Problem"
+          },
+          "index" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/OrderResponse"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "BatchSummary" : {
+        "properties" : {
+          "failed" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "succeeded" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CancelOrderRequest" : {
+        "description" : "Cancel an order that has not shipped",
+        "properties" : {
+          "reason" : {
+            "example" : "Customer changed their mind",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "Cancellation" : {
+        "properties" : {
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreateOrderRequest" : {
+        "description" : "Order to place",
+        "properties" : {
+          "externalReference" : {
+            "example" : "PO-2026-000123",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "pattern" : "[A-Za-z0-9._/-]+",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLineRequest"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "shippingAddress" : {
+            "$ref" : "#/components/schemas/PostalAddress"
+          }
+        },
+        "required" : [ "items", "shippingAddress" ],
+        "type" : "object"
+      },
+      "CreateProductRequest" : {
+        "description" : "Product to create",
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "[A-Z][A-Z_]*",
+            "type" : "string"
+          },
+          "description" : {
+            "example" : "16-inch laptop, 32 GB RAM",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 16",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "sku" : {
+            "description" : "Upper-case letters, digits and dashes. Cannot be changed later.",
+            "example" : "LAP-PRO-16",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "pattern" : "[A-Z0-9][A-Z0-9-]*",
+            "type" : "string"
+          },
+          "status" : {
+            "default" : "DRAFT",
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "DRAFT",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 10,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "name", "price", "sku", "stockQuantity" ],
+        "type" : "object"
+      },
+      "CreateReportRequest" : {
+        "description" : "Order report to generate",
+        "properties" : {
+          "createdFrom" : {
+            "example" : "2026-01-01T00:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdTo" : {
+            "example" : "2026-12-31T00:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "example" : [ "DELIVERED" ],
+            "items" : {
+              "enum" : [ "PLACED", "SHIPPED", "DELIVERED", "CANCELLED" ],
+              "example" : "[\"DELIVERED\"]",
+              "type" : "string"
+            },
+            "maxItems" : 4,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "createdFrom", "createdTo" ],
+        "type" : "object"
+      },
+      "CreateWebhookRequest" : {
+        "properties" : {
+          "description" : {
+            "example" : "ERP integration",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "events" : {
+            "example" : [ "order.placed", "order.shipped" ],
+            "items" : {
+              "enum" : [ "order.placed", "order.cancelled", "order.shipped", "order.delivered", "job.completed", "webhook.ping" ],
+              "example" : "[\"order.placed\",\"order.shipped\"]",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "url" : {
+            "example" : "https://hooks.acme.example/partner-api",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "events", "url" ],
+        "type" : "object"
+      },
+      "CursorLinks" : {
+        "properties" : {
+          "next" : {
+            "type" : "string"
+          },
+          "self" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CursorMeta" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "limit" : {
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CursorPageOrderResponse" : {
+        "description" : "A cursor-paginated slice of results",
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderResponse"
+            },
+            "type" : "array"
+          },
+          "links" : {
+            "$ref" : "#/components/schemas/CursorLinks"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/CursorMeta"
+          }
+        },
+        "type" : "object"
+      },
+      "FieldViolation" : {
+        "description" : "A single invalid field or parameter",
+        "properties" : {
+          "field" : {
+            "example" : "price.amount",
+            "type" : "string"
+          },
+          "message" : {
+            "example" : "must be greater than or equal to 0",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Job" : {
+        "description" : "An asynchronous job",
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "error" : {
+            "$ref" : "#/components/schemas/JobError"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "file" : {
+            "$ref" : "#/components/schemas/JobResultFile"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "links" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/JobProgress"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED" ],
+            "example" : "RUNNING",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ORDER_REPORT", "PRODUCT_IMPORT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "JobError" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "errorCode" : {
+            "example" : "GEN-500-001",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "JobProgress" : {
+        "properties" : {
+          "done" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "percent" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "JobResultFile" : {
+        "properties" : {
+          "contentType" : {
+            "example" : "text/csv",
+            "type" : "string"
+          },
+          "digest" : {
+            "example" : "sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:",
+            "type" : "string"
+          },
+          "filename" : {
+            "example" : "orders-2026-12-01_2026-12-16.csv",
+            "type" : "string"
+          },
+          "size" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "JsonNode" : {
+        "type" : "object"
+      },
+      "Money" : {
+        "description" : "Monetary amount. `amount` is a decimal string to avoid floating-point loss.",
+        "properties" : {
+          "amount" : {
+            "example" : "129999.0",
+            "pattern" : "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type" : "string"
+          },
+          "currency" : {
+            "example" : "INR",
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "currency" ],
+        "type" : "object"
+      },
+      "MoneyPatch" : {
+        "description" : "Partial money: omitted members keep their value.",
+        "properties" : {
+          "amount" : {
+            "example" : "49999.0",
+            "pattern" : "^\\d{1,15}(\\.\\d{1,4})?$",
+            "type" : "string"
+          },
+          "currency" : {
+            "example" : "INR",
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderLine" : {
+        "description" : "Order line with product data as at order time",
+        "properties" : {
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lineTotal" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/Money"
+          }
+        },
+        "type" : "object"
+      },
+      "OrderLineRequest" : {
+        "description" : "One order line",
+        "properties" : {
+          "productId" : {
+            "example" : "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "quantity" : {
+            "example" : 2,
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "productId", "quantity" ],
+        "type" : "object"
+      },
+      "OrderResponse" : {
+        "description" : "An order",
+        "properties" : {
+          "cancellation" : {
+            "$ref" : "#/components/schemas/Cancellation"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deliveredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "externalReference" : {
+            "example" : "PO-2026-000123",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLine"
+            },
+            "type" : "array"
+          },
+          "links" : {
+            "additionalProperties" : {
+              "example" : "{\"self\":\"https://api.example.com/v1/orders/…\",\"cancel\":\"https://api.example.com/v1/orders/…/cancel\"}",
+              "type" : "string"
+            },
+            "example" : {
+              "cancel" : "https://api.example.com/v1/orders/…/cancel",
+              "self" : "https://api.example.com/v1/orders/…"
+            },
+            "type" : "object"
+          },
+          "shipment" : {
+            "$ref" : "#/components/schemas/Shipment"
+          },
+          "shippingAddress" : {
+            "$ref" : "#/components/schemas/PostalAddress"
+          },
+          "status" : {
+            "enum" : [ "PLACED", "SHIPPED", "DELIVERED", "CANCELLED" ],
+            "example" : "PLACED",
+            "type" : "string"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PageLinks" : {
+        "description" : "Pagination links",
+        "properties" : {
+          "first" : {
+            "type" : "string"
+          },
+          "last" : {
+            "type" : "string"
+          },
+          "next" : {
+            "type" : "string"
+          },
+          "prev" : {
+            "type" : "string"
+          },
+          "self" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PageMetadata" : {
+        "description" : "Paging metadata",
+        "properties" : {
+          "number" : {
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "example" : 57,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseProductResponse" : {
+        "description" : "A page of results",
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductResponse"
+            },
+            "type" : "array"
+          },
+          "links" : {
+            "$ref" : "#/components/schemas/PageLinks"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "type" : "object"
+      },
+      "PostalAddress" : {
+        "description" : "Delivery address",
+        "properties" : {
+          "city" : {
+            "example" : "Bengaluru",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "country" : {
+            "example" : "IN",
+            "pattern" : "[A-Z]{2}",
+            "type" : "string"
+          },
+          "line1" : {
+            "example" : "221B MG Road",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "line2" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "postalCode" : {
+            "example" : "560001",
+            "pattern" : "[A-Za-z0-9 -]{3,20}",
+            "type" : "string"
+          },
+          "recipient" : {
+            "example" : "Asha Verma",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "city", "country", "line1", "postalCode", "recipient" ],
+        "type" : "object"
+      },
+      "Problem" : {
+        "description" : "RFC 9457 problem details (application/problem+json)",
+        "properties" : {
+          "detail" : {
+            "example" : "1 field(s) failed validation",
+            "type" : "string"
+          },
+          "errorCode" : {
+            "example" : "GEN-422-001",
+            "type" : "string"
+          },
+          "errors" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FieldViolation"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "example" : "/v1/products",
+            "type" : "string"
+          },
+          "status" : {
+            "example" : 422,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "example" : "2026-12-16T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "example" : "Validation failed",
+            "type" : "string"
+          },
+          "traceId" : {
+            "example" : "6c4f8c7e-2b1a-4e4b-9f53-9a1f0d1b2c3d",
+            "type" : "string"
+          },
+          "type" : {
+            "example" : "https://api.example.com/problems/validation-failed",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProductPatch" : {
+        "description" : "Merge patch for a product: send only the members to change. `null` clears `description`.",
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "maxLength" : 60,
+            "pattern" : "[A-Z][A-Z_]*",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "nullable" : true,
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 14 (2026)",
+            "maxLength" : 200,
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/MoneyPatch"
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 5,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ProductResponse" : {
+        "description" : "A product",
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "example" : "2026-12-16T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "example" : "14-inch laptop, 16 GB RAM",
+            "type" : "string"
+          },
+          "id" : {
+            "example" : "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 14",
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "sku" : {
+            "example" : "LAP-PRO-14",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 25,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "example" : "2026-12-16T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReplaceProductRequest" : {
+        "description" : "Complete replacement state of a product (sku is immutable and not included)",
+        "properties" : {
+          "category" : {
+            "example" : "ELECTRONICS",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "pattern" : "[A-Z][A-Z_]*",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "example" : "Laptop Pro 14 (2026)",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "price" : {
+            "$ref" : "#/components/schemas/Money"
+          },
+          "status" : {
+            "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          },
+          "stockQuantity" : {
+            "example" : 5,
+            "format" : "int32",
+            "maximum" : 1000000,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "category", "name", "price", "status", "stockQuantity" ],
+        "type" : "object"
+      },
+      "ShipOrderRequest" : {
+        "description" : "Mark an order as shipped",
+        "properties" : {
+          "carrier" : {
+            "example" : "BlueDart",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "trackingNumber" : {
+            "example" : "BD123456789IN",
+            "pattern" : "[A-Za-z0-9-]{4,64}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "carrier", "trackingNumber" ],
+        "type" : "object"
+      },
+      "Shipment" : {
+        "properties" : {
+          "carrier" : {
+            "type" : "string"
+          },
+          "shippedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "trackingNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Webhook" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "disabledReason" : {
+            "type" : "string"
+          },
+          "events" : {
+            "items" : {
+              "enum" : [ "order.placed", "order.cancelled", "order.shipped", "order.delivered", "job.completed", "webhook.ping" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "links" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "previousSecretExpiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "secret" : {
+            "description" : "Only present in the create and rotate-secret responses. Store it securely: it cannot be read again.",
+            "example" : "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "DISABLED" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WebhookAttempt" : {
+        "properties" : {
+          "attemptNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "attemptedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "durationMs" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "error" : {
+            "type" : "string"
+          },
+          "responseExcerpt" : {
+            "type" : "string"
+          },
+          "statusCode" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "WebhookDelivery" : {
+        "properties" : {
+          "attemptCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "attempts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WebhookAttempt"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deliveredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "eventType" : {
+            "enum" : [ "order.placed", "order.cancelled", "order.shipped", "order.delivered", "job.completed", "webhook.ping" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "lastStatusCode" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nextAttemptAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "payload" : {
+            "$ref" : "#/components/schemas/JsonNode"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "DELIVERING", "DELIVERED", "FAILED" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WebhookEvent" : {
+        "description" : "Payload POSTed to webhook endpoints",
+        "properties" : {
+          "apiVersion" : {
+            "example" : "v1",
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/WebhookEventData"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "order.placed", "order.cancelled", "order.shipped", "order.delivered", "job.completed", "webhook.ping" ],
+            "example" : "order.shipped",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WebhookEventData" : {
+        "properties" : {
+          "object" : {
+            "description" : "Order (order.*), Job (job.completed) or a ping message",
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "basicAuth" : {
+        "description" : "Operator accounts, /internal/** only.",
+        "scheme" : "basic",
+        "type" : "http"
+      },
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "description" : "Paste an access token obtained from the token endpoint.",
+        "scheme" : "bearer",
+        "type" : "http"
+      },
+      "oauth2" : {
+        "description" : "OAuth2 client credentials. Your client must be registered for the partner-api audience.",
+        "flows" : {
+          "clientCredentials" : {
+            "scopes" : {
+              "orders.read" : "Read your orders",
+              "orders.write" : "Place orders and change their state",
+              "products.read" : "Read your products",
+              "products.write" : "Create, update and delete your products",
+              "reports.read" : "Generate and download order reports",
+              "webhooks.manage" : "Manage webhook subscriptions and read deliveries"
+            },
+            "tokenUrl" : "http://localhost:8095/oauth2/token"
+          }
+        },
+        "type" : "oauth2"
+      }
+    }
+  },
+  "info" : {
+    "contact" : {
+      "email" : "api-support@example.com",
+      "name" : "Partner Integration Team"
+    },
+    "description" : "Public REST API for partner systems.\n\n## Authentication\nOAuth2 **client credentials**. Request a token from the auth server, then send it on every call:\n```\ncurl -u <client_id>:<secret> -d grant_type=client_credentials \\\n     -d scope=\"products.read products.write\" <token-url>\nAuthorization: Bearer <access_token>\n```\nTokens are short-lived (5 min): cache one and request a new one when it expires or on a 401.\nEach operation lists the **scope** it needs; a missing scope gives 403 `SEC-403-001`.\nYou only ever see and modify **your own** data. Other partners' resources return 404.\n\n## Conventions\n* JSON, `camelCase` members, `null` members omitted.\n* Timestamps are ISO-8601 UTC (`2026-12-16T10:15:30Z`).\n* Money is `{\"amount\": \"10.50\", \"currency\": \"INR\"}` with `amount` as a **string**.\n* Collections are wrapped: `{ \"data\": [], \"page\": {}, \"links\": {} }`.\n* Unknown request members are **rejected** (400 `GEN-400-002`).\n\n## Concurrency\nEvery resource has an `ETag`. `PUT`, `PATCH` and `DELETE` **require** `If-Match`\n(428 if missing, 412 if stale).\n\n## Errors\nAll errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json`\nwith a stable `errorCode`. Branch on `errorCode`, never on `detail` text.\n\n## Versions\n**v2** (`/v2`, document `public-v2`) replaces the products endpoints. v1 products are\ndeprecated and retired on 2027-06-30; every other v1 resource is current.\nDeprecated operations send `Deprecation`, `Sunset` and `Link` headers.\n",
+    "license" : {
+      "name" : "Proprietary – partner use only"
+    },
+    "title" : "Partner API",
+    "version" : "v1"
+  },
+  "openapi" : "3.0.1",
+  "paths" : {
+    "/v1" : {
+      "get" : {
+        "description" : "Links to every top-level resource and to the documentation.",
+        "operationId" : "getApiRoot",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiRoot"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ ],
+        "summary" : "API entry point",
+        "tags" : [ "Meta" ]
+      }
+    },
+    "/v1/orders" : {
+      "get" : {
+        "description" : "Newest first. **Cursor pagination**: follow `links.next` (or pass `page.nextCursor` as `cursor`) until `page.hasMore` is false. Cursors are opaque, signed, and only valid with the filters they were issued for. Results stay consistent while new orders are being placed.\n\n**Required scope:** `orders.read`",
+        "operationId" : "listOrders",
+        "parameters" : [ {
+          "description" : "Page size (1-100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Opaque cursor from page.nextCursor. Must be used with the same filters it was issued for.",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Status filter, comma-separated",
+          "example" : "PLACED,SHIPPED",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "PLACED", "SHIPPED", "DELIVERED", "CANCELLED" ],
+              "type" : "string"
+            },
+            "maxItems" : 4,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        }, {
+          "description" : "Created at or after (ISO-8601 UTC)",
+          "in" : "query",
+          "name" : "createdFrom",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Created before (ISO-8601 UTC)",
+          "in" : "query",
+          "name" : "createdTo",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorPageOrderResponse"
+                }
+              }
+            },
+            "description" : "A page of orders",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "List orders",
+        "tags" : [ "Orders" ]
+      },
+      "post" : {
+        "description" : "Reserves stock and snapshots current prices. Prices are always taken from the catalogue, never from the request.\n\n**Required scope:** `orders.write`",
+        "operationId" : "placeOrder",
+        "parameters" : [ {
+          "description" : "Unique key per logical operation (a UUID is recommended). Retrying with the same key and the same body returns the original response with `Idempotent-Replayed: true` instead of creating a duplicate. Same key + different body → 422; same key while the first request is still running → 409 with Retry-After. Keys are kept for 24h.",
+          "example" : "3f2a8c1e-9b7d-4e2a-a1c5-7d9e0b4f6a21",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "Placed (or replayed)",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Idempotent-Replayed" : {
+                "description" : "`true` when this is a stored response replayed for a retried key",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Location" : {
+                "schema" : {
+                  "format" : "uri",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Place an order",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/orders/batch" : {
+      "post" : {
+        "description" : "Places up to 50 orders. Items are independent: each succeeds or fails on its own, and the response is always **207 Multi-Status** with one result per input index (`status` 201 + order, or an error problem). Retrying the batch with the same `Idempotency-Key` replays items that already succeeded (`replayed: true`) and retries only the failed ones.\n\n**Required scope:** `orders.write`",
+        "operationId" : "placeOrdersBatch",
+        "parameters" : [ {
+          "description" : "Unique key per logical operation (a UUID is recommended). Retrying with the same key and the same body returns the original response with `Idempotent-Replayed: true` instead of creating a duplicate. Same key + different body → 422; same key while the first request is still running → 409 with Retry-After. Keys are kept for 24h.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchCreateOrdersRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "207" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchCreateOrdersResponse"
+                }
+              }
+            },
+            "description" : "Per-item results",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Place orders in bulk",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/orders/export" : {
+      "get" : {
+        "description" : "Streams every matching order, newest first. `Accept: text/csv` (one row per order line) or                     `Accept: application/x-ndjson` (one order JSON per line). The window may span at most 31 days;                     for larger exports use `POST /v1/reports`. A failure after streaming started truncates the                     response instead of producing an error body: validate CSV row counts / NDJSON line parse.\n\n**Required scope:** `orders.read`",
+        "operationId" : "exportOrders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "createdFrom",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "createdTo",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "PLACED", "SHIPPED", "DELIVERED", "CANCELLED" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/x-ndjson" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "text/csv" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Streamed",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Stream orders (CSV or NDJSON)",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/orders/{id}" : {
+      "get" : {
+        "description" : "**Required scope:** `orders.read`",
+        "operationId" : "getOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "The order",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "304" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "Not modified"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get an order",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/orders/{id}/cancel" : {
+      "post" : {
+        "description" : "Allowed while `PLACED`. Returns reserved stock to the products.\n\n**Required scope:** `orders.write`",
+        "operationId" : "cancelOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Optional ETag; when sent, the action fails with 412 if the order changed since.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "Cancelled",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Cancel an order",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/orders/{id}/deliver" : {
+      "post" : {
+        "description" : "Allowed while `SHIPPED`. No request body.\n\n**Required scope:** `orders.write`",
+        "operationId" : "deliverOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Optional ETag; when sent, the action fails with 412 if the order changed since.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "Delivered",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Mark an order delivered",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/orders/{id}/ship" : {
+      "post" : {
+        "description" : "Allowed while `PLACED`.\n\n**Required scope:** `orders.write`",
+        "operationId" : "shipOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Optional ETag; when sent, the action fails with 412 if the order changed since.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShipOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "Shipped",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "orders.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Mark an order shipped",
+        "tags" : [ "Orders" ]
+      }
+    },
+    "/v1/products" : {
+      "get" : {
+        "deprecated" : true,
+        "description" : "**Deprecated since 2026-12-18; removed on 2027-06-30.** Migration: https://developer.example.com/migrations/products-v2\n\nReturns a page of products matching all given filters.\n\n* **Paging** – `page` (0-based) and `size` (max 100). Navigation URLs are in `links` and in the `Link` header.\n* **Sorting** – `sort=-price,name`. Allowed: `name, price, stockQuantity, createdAt, updatedAt, sku`.\n* **Sparse fields** – `fields=id,name,price` trims every item.\n\n\n**Required scope:** `products.read`",
+        "operationId" : "searchProducts",
+        "parameters" : [ {
+          "description" : "Zero-based page index",
+          "example" : 0,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Page size (1-100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Sort fields: name, price, stockQuantity, createdAt, updatedAt, sku. Prefix with '-' for descending. Default: -createdAt",
+          "example" : "-price,name",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "pattern" : "-?[a-zA-Z]+(,-?[a-zA-Z]+){0,4}",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Status filter, comma-separated",
+          "example" : "ACTIVE,OUT_OF_STOCK",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "DRAFT", "ACTIVE", "OUT_OF_STOCK", "DISCONTINUED" ],
+              "type" : "string"
+            },
+            "maxItems" : 4,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        }, {
+          "description" : "Category, exact match",
+          "example" : "ELECTRONICS",
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Name contains (case-insensitive)",
+          "example" : "laptop",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 100,
+            "minLength" : 2,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Minimum price (inclusive)",
+          "in" : "query",
+          "name" : "minPrice",
+          "required" : false,
+          "schema" : {
+            "example" : 1000,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Maximum price (inclusive)",
+          "in" : "query",
+          "name" : "maxPrice",
+          "required" : false,
+          "schema" : {
+            "example" : 100000,
+            "type" : "string"
+          }
+        }, {
+          "description" : "Currency filter (ISO 4217)",
+          "example" : "INR",
+          "in" : "query",
+          "name" : "currency",
+          "required" : false,
+          "schema" : {
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Sparse fieldset: only return these members (id is always included)",
+          "example" : "id,name,price",
+          "in" : "query",
+          "name" : "fields",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseProductResponse"
+                }
+              }
+            },
+            "description" : "A page of products",
+            "headers" : {
+              "Deprecation" : {
+                "description" : "RFC 9745: when this endpoint was deprecated (`@<epoch seconds>`)",
+                "schema" : {
+                  "example" : "@1797552000",
+                  "type" : "string"
+                }
+              },
+              "Link" : {
+                "description" : "RFC 8288 pagination links",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Sunset" : {
+                "description" : "RFC 8594: when it stops working (HTTP-date)",
+                "schema" : {
+                  "example" : "Wed, 30 Jun 2027 00:00:00 GMT",
+                  "type" : "string"
+                }
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Retired: after the sunset date, or during a planned brownout (`GEN-410-001`)"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Search products",
+        "tags" : [ "Products" ]
+      },
+      "post" : {
+        "deprecated" : true,
+        "description" : "**Deprecated since 2026-12-18; removed on 2027-06-30.** Migration: https://developer.example.com/migrations/products-v2\n\nCreates a product. The SKU must never have been used before, even by a deleted product.\n\n**Required scope:** `products.write`",
+        "operationId" : "createProduct",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Deprecation" : {
+                "description" : "RFC 9745: when this endpoint was deprecated (`@<epoch seconds>`)",
+                "schema" : {
+                  "example" : "@1797552000",
+                  "type" : "string"
+                }
+              },
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Location" : {
+                "description" : "URL of the new product",
+                "schema" : {
+                  "format" : "uri",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Sunset" : {
+                "description" : "RFC 8594: when it stops working (HTTP-date)",
+                "schema" : {
+                  "example" : "Wed, 30 Jun 2027 00:00:00 GMT",
+                  "type" : "string"
+                }
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Retired: after the sunset date, or during a planned brownout (`GEN-410-001`)"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Create a product",
+        "tags" : [ "Products" ]
+      }
+    },
+    "/v1/products/imports" : {
+      "post" : {
+        "description" : "UTF-8 CSV, max 5 MB / 10,000 rows. Columns (any order, case-insensitive): `sku,name,category,price_amount,price_currency,stock_quantity` plus optional `description,status`. File-level problems (size, type, encoding, header, row count) are rejected immediately; rows are processed asynchronously and independently: valid rows are created, invalid ones listed by line number in the job's `result`. Use `dryRun=true` to validate without creating anything.\n\n**Required scope:** `products.write`",
+        "operationId" : "uploadProductImport",
+        "parameters" : [ {
+          "description" : "Validate only; create nothing",
+          "in" : "query",
+          "name" : "dryRun",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "description" : "CSV file (text/csv, UTF-8)",
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            },
+            "description" : "Queued",
+            "headers" : {
+              "Location" : {
+                "schema" : {
+                  "format" : "uri",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "File too large (`GEN-413-001`)"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many active jobs (`JOB-429-001`)"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Upload a product CSV",
+        "tags" : [ "Product imports" ]
+      }
+    },
+    "/v1/products/imports/{id}" : {
+      "delete" : {
+        "description" : "Cancelling stops processing at the next checkpoint; rows already created stay.\n\n**Required scope:** `products.write`",
+        "operationId" : "deleteProductImport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Cancelled or deleted",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Cancel or delete an import",
+        "tags" : [ "Product imports" ]
+      },
+      "get" : {
+        "description" : "**Required scope:** `products.read`",
+        "operationId" : "getProductImport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            },
+            "description" : "Status; `result` holds an ImportResult when SUCCEEDED",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get import status and result",
+        "tags" : [ "Product imports" ]
+      }
+    },
+    "/v1/products/{id}" : {
+      "delete" : {
+        "deprecated" : true,
+        "description" : "**Deprecated since 2026-12-18; removed on 2027-06-30.** Migration: https://developer.example.com/migrations/products-v2\n\nSoft delete: the product disappears from the API, but its SKU can never be reused. Requires `If-Match`.\n\n**Required scope:** `products.write`",
+        "operationId" : "deleteProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412. `*` skips the check (not recommended).",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted",
+            "headers" : {
+              "Deprecation" : {
+                "description" : "RFC 9745: when this endpoint was deprecated (`@<epoch seconds>`)",
+                "schema" : {
+                  "example" : "@1797552000",
+                  "type" : "string"
+                }
+              },
+              "Sunset" : {
+                "description" : "RFC 8594: when it stops working (HTTP-date)",
+                "schema" : {
+                  "example" : "Wed, 30 Jun 2027 00:00:00 GMT",
+                  "type" : "string"
+                }
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Retired: after the sunset date, or during a planned brownout (`GEN-410-001`)"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Delete a product",
+        "tags" : [ "Products" ]
+      },
+      "get" : {
+        "deprecated" : true,
+        "description" : "**Deprecated since 2026-12-18; removed on 2027-06-30.** Migration: https://developer.example.com/migrations/products-v2\n\nReturns the product and its `ETag`. Send `If-None-Match: <etag>` to get `304 Not Modified` when unchanged.\n\n**Required scope:** `products.read`",
+        "operationId" : "getProduct",
+        "parameters" : [ {
+          "description" : "ETag from a previous GET",
+          "in" : "header",
+          "name" : "If-None-Match",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Product id",
+          "example" : "0b6c1d3e-6f4a-4c43-9d8e-2a1f6f0b1a01",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Sparse fieldset",
+          "example" : "id,name,price",
+          "in" : "query",
+          "name" : "fields",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "The product",
+            "headers" : {
+              "Deprecation" : {
+                "description" : "RFC 9745: when this endpoint was deprecated (`@<epoch seconds>`)",
+                "schema" : {
+                  "example" : "@1797552000",
+                  "type" : "string"
+                }
+              },
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Sunset" : {
+                "description" : "RFC 8594: when it stops working (HTTP-date)",
+                "schema" : {
+                  "example" : "Wed, 30 Jun 2027 00:00:00 GMT",
+                  "type" : "string"
+                }
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "304" : {
+            "description" : "Not modified since the ETag in If-None-Match"
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Retired: after the sunset date, or during a planned brownout (`GEN-410-001`)"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get a product",
+        "tags" : [ "Products" ]
+      },
+      "patch" : {
+        "deprecated" : true,
+        "description" : "**Deprecated since 2026-12-18; removed on 2027-06-30.** Migration: https://developer.example.com/migrations/products-v2\n\nApplies an [RFC 7396 JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). Send only the members to change; `null` clears an optional member. Nested objects merge, so `{\"price\":{\"amount\":\"10.00\"}}` keeps the currency. `Content-Type` must be `application/merge-patch+json`. Requires `If-Match`.\n\n**Required scope:** `products.write`",
+        "operationId" : "updateProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412. `*` skips the check (not recommended).",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "examples" : {
+                "restock" : {
+                  "description" : "restock",
+                  "value" : {
+                    "status" : "ACTIVE",
+                    "stockQuantity" : 40
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "Updated",
+            "headers" : {
+              "Deprecation" : {
+                "description" : "RFC 9745: when this endpoint was deprecated (`@<epoch seconds>`)",
+                "schema" : {
+                  "example" : "@1797552000",
+                  "type" : "string"
+                }
+              },
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Sunset" : {
+                "description" : "RFC 8594: when it stops working (HTTP-date)",
+                "schema" : {
+                  "example" : "Wed, 30 Jun 2027 00:00:00 GMT",
+                  "type" : "string"
+                }
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Retired: after the sunset date, or during a planned brownout (`GEN-410-001`)"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Update part of a product",
+        "tags" : [ "Products" ]
+      },
+      "put" : {
+        "deprecated" : true,
+        "description" : "**Deprecated since 2026-12-18; removed on 2027-06-30.** Migration: https://developer.example.com/migrations/products-v2\n\nFull replacement: every required member must be sent; omitted optional members are cleared. `sku` is immutable. Requires `If-Match`.\n\n**Required scope:** `products.write`",
+        "operationId" : "replaceProduct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412. `*` skips the check (not recommended).",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplaceProductRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductResponse"
+                }
+              }
+            },
+            "description" : "Updated",
+            "headers" : {
+              "Deprecation" : {
+                "description" : "RFC 9745: when this endpoint was deprecated (`@<epoch seconds>`)",
+                "schema" : {
+                  "example" : "@1797552000",
+                  "type" : "string"
+                }
+              },
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Sunset" : {
+                "description" : "RFC 8594: when it stops working (HTTP-date)",
+                "schema" : {
+                  "example" : "Wed, 30 Jun 2027 00:00:00 GMT",
+                  "type" : "string"
+                }
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Retired: after the sunset date, or during a planned brownout (`GEN-410-001`)"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "products.write" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Replace a product",
+        "tags" : [ "Products" ]
+      }
+    },
+    "/v1/reports" : {
+      "post" : {
+        "description" : "Queues a CSV of order lines for the window (max 366 days). Poll the `Location` until `status` is SUCCEEDED, then follow `links.download`.\n\n**Required scope:** `reports.read`",
+        "operationId" : "createReport",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            },
+            "description" : "Queued",
+            "headers" : {
+              "Location" : {
+                "description" : "Status monitor URL",
+                "schema" : {
+                  "format" : "uri",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Retry-After" : {
+                "description" : "Seconds before the first poll",
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many active jobs (`JOB-429-001`); retry after `Retry-After`"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "reports.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Request an order report",
+        "tags" : [ "Reports" ]
+      }
+    },
+    "/v1/reports/{id}" : {
+      "delete" : {
+        "description" : "Cancels a QUEUED/RUNNING report, or deletes a finished one and its file.\n\n**Required scope:** `reports.read`",
+        "operationId" : "deleteReport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Cancelled or deleted",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "reports.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Cancel or delete a report",
+        "tags" : [ "Reports" ]
+      },
+      "get" : {
+        "description" : "**Required scope:** `reports.read`",
+        "operationId" : "getReport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            },
+            "description" : "Status; `Retry-After` is present while QUEUED/RUNNING",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "reports.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get report status",
+        "tags" : [ "Reports" ]
+      }
+    },
+    "/v1/reports/{id}/file" : {
+      "get" : {
+        "description" : "Supports `Range: bytes=...` (206 Partial Content) to resume interrupted downloads. `Repr-Digest` (RFC 9530) is the SHA-256 of the whole file.\n\n**Required scope:** `reports.read`",
+        "operationId" : "downloadReport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "The CSV",
+            "headers" : {
+              "Accept-Ranges" : {
+                "schema" : {
+                  "example" : "bytes",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Content-Disposition" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "Repr-Digest" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "206" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Requested byte range",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not finished yet (`JOB-409-001`)"
+          },
+          "410" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Result expired (`JOB-410-001`)"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "reports.read" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Download a finished report",
+        "tags" : [ "Reports" ]
+      }
+    },
+    "/v1/webhooks" : {
+      "get" : {
+        "description" : "At most 10 per partner, so the list is not paginated.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "listWebhooks",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "items" : {
+                      "$ref" : "#/components/schemas/Webhook"
+                    },
+                    "type" : "array"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "List webhooks",
+        "tags" : [ "Webhooks" ]
+      },
+      "post" : {
+        "description" : "The response contains the signing `secret`. It is shown **only once**; store it in your secret manager.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "createWebhook",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateWebhookRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "Location" : {
+                "schema" : {
+                  "format" : "uri",
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "415" : {
+            "$ref" : "#/components/responses/UnsupportedMediaType"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Register a webhook",
+        "tags" : [ "Webhooks" ]
+      }
+    },
+    "/v1/webhooks/{id}" : {
+      "delete" : {
+        "description" : "Pending deliveries and the delivery log are deleted too.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "deleteWebhook",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Deleted",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Delete a webhook",
+        "tags" : [ "Webhooks" ]
+      },
+      "get" : {
+        "description" : "**Required scope:** `webhooks.manage`",
+        "operationId" : "getWebhook",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description" : "The webhook",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get a webhook",
+        "tags" : [ "Webhooks" ]
+      },
+      "patch" : {
+        "description" : "Patchable: `url`, `events`, `description`, `enabled`. Setting `enabled: true` on a disabled webhook resumes delivery of pending events and clears its failure streak.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "updateWebhook",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "ETag from a previous GET (e.g. `\"3\"`). Required: missing → 428, stale → 412.",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/merge-patch+json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description" : "Updated",
+            "headers" : {
+              "ETag" : {
+                "$ref" : "#/components/headers/ETag",
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "412" : {
+            "$ref" : "#/components/responses/PreconditionFailed"
+          },
+          "422" : {
+            "$ref" : "#/components/responses/UnprocessableEntity"
+          },
+          "428" : {
+            "$ref" : "#/components/responses/PreconditionRequired"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Update a webhook (JSON merge patch)",
+        "tags" : [ "Webhooks" ]
+      }
+    },
+    "/v1/webhooks/{id}/deliveries" : {
+      "get" : {
+        "description" : "Newest first; deliveries are kept for 7 days.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "listWebhookDeliveries",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Status filter",
+          "example" : "FAILED",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "enum" : [ "PENDING", "DELIVERING", "DELIVERED", "FAILED" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "1-100",
+          "example" : 20,
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Delivery log",
+        "tags" : [ "Webhooks" ]
+      }
+    },
+    "/v1/webhooks/{id}/deliveries/{deliveryId}" : {
+      "get" : {
+        "description" : "Includes the exact payload sent and every attempt.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "getWebhookDelivery",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "deliveryId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Get a delivery",
+        "tags" : [ "Webhooks" ]
+      }
+    },
+    "/v1/webhooks/{id}/deliveries/{deliveryId}/redeliver" : {
+      "post" : {
+        "description" : "Queues the same event (same `webhook-id`) again with a fresh retry budget.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "redeliverWebhookDelivery",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "deliveryId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookDelivery"
+                }
+              }
+            },
+            "description" : "Queued",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Redeliver an event",
+        "tags" : [ "Webhooks" ]
+      }
+    },
+    "/v1/webhooks/{id}/ping" : {
+      "post" : {
+        "description" : "Queues a `webhook.ping` event; check the delivery log for the outcome.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "pingWebhook",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookDelivery"
+                }
+              }
+            },
+            "description" : "Queued",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "409" : {
+            "$ref" : "#/components/responses/Conflict"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Send a test event",
+        "tags" : [ "Webhooks" ]
+      }
+    },
+    "/v1/webhooks/{id}/rotate-secret" : {
+      "post" : {
+        "description" : "Returns a new secret. For 24 h every delivery carries two signatures (new and old), so you can deploy the new secret without rejecting events.\n\n**Required scope:** `webhooks.manage`",
+        "operationId" : "rotateWebhookSecret",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Webhook"
+                }
+              }
+            },
+            "description" : "Rotated",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400" : {
+            "$ref" : "#/components/responses/BadRequest"
+          },
+          "401" : {
+            "$ref" : "#/components/responses/Unauthorized"
+          },
+          "403" : {
+            "$ref" : "#/components/responses/Forbidden"
+          },
+          "404" : {
+            "$ref" : "#/components/responses/NotFound"
+          },
+          "406" : {
+            "$ref" : "#/components/responses/NotAcceptable"
+          },
+          "429" : {
+            "$ref" : "#/components/responses/TooManyRequests"
+          },
+          "500" : {
+            "$ref" : "#/components/responses/InternalError"
+          }
+        },
+        "security" : [ {
+          "oauth2" : [ "webhooks.manage" ]
+        }, {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Rotate the signing secret",
+        "tags" : [ "Webhooks" ]
+      }
+    }
+  },
+  "tags" : [ {
+    "description" : "Receive events by HTTPS POST. Requests are signed per Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`); verify the signature over the raw body and reject timestamps older than 5 minutes. Delivery is at-least-once and unordered: de-duplicate on `webhook-id`. Answer 2xx within 5 s; anything else is retried with exponential backoff for ~45 h. 50 consecutive failures, or a 410, disable the webhook.",
+    "name" : "Webhooks"
+  }, {
+    "description" : "Create many products from a CSV file",
+    "name" : "Product imports"
+  }, {
+    "description" : "Place orders and drive their lifecycle",
+    "name" : "Orders"
+  }, {
+    "description" : "Product catalogue: create, read, update and search products",
+    "name" : "Products"
+  }, {
+    "description" : "Generate large order exports asynchronously",
+    "name" : "Reports"
+  }, {
+    "description" : "API discovery",
+    "name" : "Meta"
+  } ]
+}

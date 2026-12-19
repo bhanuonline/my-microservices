@@ -1,0 +1,54 @@
+/* History rules from static/css/signal-calculator.css, scoped under .sh-page. */
+.sh-page .btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+.sh-page .btn:hover { opacity: .85; }
+.sh-page .btn-primary { background: #4f46e5; color: #fff; }
+.sh-page .btn-ghost { background: #1e2330; color: #94a3b8; border: 1px solid #334155; }
+.sh-page .btn-ghost:hover { color: #e2e8f0; }
+.sh-page .hist-topbar { display: flex; align-items: center; gap: 12px; padding: 20px 28px 16px; border-bottom: 1px solid #1e2330; }
+.sh-page .hist-topbar h1 { font-size: 20px; font-weight: 700; color: #f1f5f9; }
+.sh-page .hist-topbar .sub { font-size: 13px; color: #64748b; margin-top: 2px; }
+.sh-page .filter-bar { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.sh-page .filter-bar select, .sh-page .filter-bar input[type="text"], .sh-page .filter-bar input[type="date"] { background: #1e2330; border: 1px solid #334155; color: #e2e8f0; border-radius: 8px; padding: 7px 12px; font-size: 13px; outline: none; font-family: inherit; }
+.sh-page .filter-bar select:focus, .sh-page .filter-bar input:focus { border-color: #6366f1; }
+.sh-page .filter-bar input[type="text"] { width: 150px; }
+.sh-page .filter-bar input[type="text"]::placeholder { color: #475569; }
+.sh-page .filter-bar input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.5); }
+.sh-page .hist-table-wrap { border-radius: 12px; border: 1px solid #1e2330; overflow: hidden; }
+.sh-page .hist-table { width: 100%; border-collapse: collapse; }
+.sh-page .hist-table thead th { background: #12151c; padding: 10px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #64748b; border-bottom: 1px solid #1e2330; text-align: left; white-space: nowrap; }
+.sh-page .hist-table tbody tr { border-bottom: 1px solid #1a1f2e; }
+.sh-page .hist-table tbody tr:last-child { border-bottom: none; }
+.sh-page .hist-table tbody tr:hover td { background: #0f1219; }
+.sh-page .hist-table td { padding: 10px 16px; background: #0d0f14; font-size: 13px; color: #cbd5e1; vertical-align: middle; }
+.sh-page .hist-table td.td-date { color: #94a3b8; white-space: nowrap; }
+.sh-page .hist-table td.td-mkt {  }
+.sh-page .hist-badge { display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+.sh-page .hist-badge.mkt { background: #1e2330; color: #94a3b8; }
+.sh-page .hist-table td.td-sym { font-weight: 600; color: #f1f5f9; }
+.sh-page .hist-table td.td-sig {  }
+.sh-page .hist-table td.td-sum { font-weight: 700; }
+.sh-page .sum-pos { color: #4ade80; }
+.sh-page .sum-neg { color: #f87171; }
+.sh-page .sum-zero { color: #64748b; }
+.sh-page .hist-table td.td-note { color: #64748b; font-size: 12px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-page .hist-table td.td-act { white-space: nowrap; }
+.sh-page .act-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 7px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: opacity .15s; }
+.sh-page .act-btn:hover { opacity: .8; }
+.sh-page .act-btn.load { background: #1e2a4a; color: #818cf8; }
+.sh-page .act-btn.del { background: #450a0a; color: #f87171; }
+.sh-page .sig-badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.sh-page .sig-badge.buy { background: #052e16; color: #4ade80; }
+.sh-page .sig-badge.sell { background: #450a0a; color: #f87171; }
+.sh-page .sig-badge.neutral { background: #1e293b; color: #94a3b8; }
+.sh-page .pagination { display: flex; align-items: center; gap: 8px; margin-top: 20px; justify-content: space-between; flex-wrap: wrap; }
+.sh-page .pag-info { font-size: 13px; color: #64748b; }
+.sh-page .pag-controls { display: flex; align-items: center; gap: 6px; }
+.sh-page .pag-btn { padding: 6px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e2330; color: #94a3b8; font-size: 13px; cursor: pointer; text-decoration: none; font-weight: 500; transition: color .15s, border-color .15s; }
+.sh-page .pag-btn:hover { color: #e2e8f0; border-color: #6366f1; }
+.sh-page .pag-btn.active { background: #1e2a4a; color: #818cf8; border-color: #4f46e5; cursor: default; }
+.sh-page .pag-btn:disabled, .sh-page .pag-btn[disabled] { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.sh-page .hist-empty { text-align: center; padding: 60px 24px; color: #475569; }
+.sh-page .hist-empty a { color: #818cf8; text-decoration: none; }
+.sh-page .hist-empty a:hover { text-decoration: underline; }
+.sh-page { color: #cbd5e1; }
+.sh-page .lm-content { padding: 20px 0; }

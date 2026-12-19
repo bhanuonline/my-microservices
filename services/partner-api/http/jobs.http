@@ -1,0 +1,83 @@
+### Phase 4 walkthrough: async reports, CSV import, downloads, streaming export.
+### Needs infra/auth-server on :8095 for tokens.
+@base = http://localhost:8110
+@auth = http://localhost:8095
+
+### 0. Token for ACME
+POST {{auth}}/oauth2/token
+Authorization: Basic partner-acme acme-secret
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&scope=products.read products.write orders.read reports.read
+
+@token = PASTE_ACCESS_TOKEN_HERE
+
+### 1. Upload a product CSV → 202 + Location (status monitor). Try dryRun=true first.
+POST {{base}}/v1/products/imports?dryRun=false
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=BOUNDARY
+
+--BOUNDARY
+Content-Disposition: form-data; name="file"; filename="products.csv"
+Content-Type: text/csv
+
+sku,name,category,price_amount,price_currency,stock_quantity,description,status
+IMP-001,Desk Lamp,HOME,1499.00,INR,40,"LED, warm white",ACTIVE
+IMP-002,Bad Price,HOME,abc,INR,10,,ACTIVE
+IMP-003,"=HYPERLINK(""http://evil"")",HOME,99.00,INR,5,,ACTIVE
+--BOUNDARY--
+
+@import = PASTE_IMPORT_ID_HERE
+
+### 2. Poll the import: result.created = 2, errors[0] = line 3 / price.amount
+GET {{base}}/v1/products/imports/{{import}}
+Authorization: Bearer {{token}}
+
+### 3. Wrong header → 422 IMP-422-001 immediately (no job created)
+POST {{base}}/v1/products/imports
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=BOUNDARY
+
+--BOUNDARY
+Content-Disposition: form-data; name="file"; filename="products.csv"
+Content-Type: text/csv
+
+sku,title,price
+A,B,1
+--BOUNDARY--
+
+### 4. Request an order report → 202, Location, Retry-After: 2
+POST {{base}}/v1/reports
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"createdFrom": "2026-01-01T00:00:00Z", "createdTo": "2026-12-31T00:00:00Z"}
+
+@report = PASTE_REPORT_ID_HERE
+
+### 5. Poll until status = SUCCEEDED (Retry-After present while active)
+GET {{base}}/v1/reports/{{report}}
+Authorization: Bearer {{token}}
+
+### 6. Download (Content-Disposition, Repr-Digest, Accept-Ranges). The lamp's name appears as '=HYPERLINK(...)
+GET {{base}}/v1/reports/{{report}}/file
+Authorization: Bearer {{token}}
+
+### 7. Resume a download: first 100 bytes → 206 + Content-Range
+GET {{base}}/v1/reports/{{report}}/file
+Authorization: Bearer {{token}}
+Range: bytes=0-99
+
+### 8. Delete the report (cancels it if still running) → 204; then GET → 404
+DELETE {{base}}/v1/reports/{{report}}
+Authorization: Bearer {{token}}
+
+### 9. Synchronous streaming export, NDJSON (≤ 31 days)
+GET {{base}}/v1/orders/export?createdFrom=2026-12-01T00:00:00Z&createdTo=2026-12-31T00:00:00Z
+Authorization: Bearer {{token}}
+Accept: application/x-ndjson
+
+### 10. Window too wide for streaming → 422 JOB-422-001 (use /v1/reports instead)
+GET {{base}}/v1/orders/export?createdFrom=2026-01-01T00:00:00Z&createdTo=2026-12-31T00:00:00Z
+Authorization: Bearer {{token}}
+Accept: text/csv

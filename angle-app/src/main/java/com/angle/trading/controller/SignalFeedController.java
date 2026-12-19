@@ -12,13 +12,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * HTML feed page + JSON API for the signal lifecycle.
  *
  *   GET /signals                              → HTML page with cards
  *   GET /api/signals/feed?...                 → JSON list for auto-refresh polling
+ *   GET /api/signals/overview?...             → list + header stats + instruments (React page)
  *
  * Query params (both endpoints):
  *   token    — filter to one instrument (default: all)
@@ -41,6 +44,29 @@ public class SignalFeedController {
             @RequestParam(required = false) Integer hours,
             Model model
     ) {
+        model.addAllAttributes(overview(token, status, source, hours));
+        model.addAttribute("instruments", instrumentService.listEnabled());
+        model.addAttribute("sidebarActive", "ORB".equals(source) ? "orb-report" : "signals");
+        return "signals/feed";
+    }
+
+    /** Everything the feed page shows — same data for Thymeleaf and React. */
+    @GetMapping("/api/signals/overview")
+    @ResponseBody
+    public Map<String, Object> apiOverview(
+            @RequestParam(required = false) String token,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String source,
+            @RequestParam(required = false) Integer hours
+    ) {
+        Map<String, Object> m = overview(token, status, source, hours);
+        m.put("instruments", instrumentService.listEnabled().stream()
+                .map(i -> Map.of("symbolToken", i.getSymbolToken(), "symbol", i.getSymbol()))
+                .toList());
+        return m;
+    }
+
+    private Map<String, Object> overview(String token, String status, String source, Integer hours) {
         int hrs = hours != null ? hours : props.getFeed().getDefaultMaxAgeHours();
         Instant cutoff = Instant.now().minusSeconds(hrs * 3600L);
         List<SignalEntity> signals = signalService.findFiltered(
@@ -67,23 +93,21 @@ public class SignalFeedController {
                         .anyMatch(c -> Math.abs(c.getCreatedAt().getEpochSecond() - ai.getCreatedAt().getEpochSecond()) < 180))
                 .count();
 
-        model.addAttribute("signals",     signals);
-        model.addAttribute("instruments", instrumentService.listEnabled());
-        model.addAttribute("selToken",    token == null ? "" : token);
-        model.addAttribute("selStatus",   status == null ? "" : status);
-        model.addAttribute("selSource",   source == null ? "" : source);
-        model.addAttribute("hours",       hrs);
-        model.addAttribute("autoRefresh", props.getFeed().getAutoRefreshSeconds());
-        model.addAttribute("statsOpen",   open);
-        model.addAttribute("statsWon",    won);
-        model.addAttribute("statsLost",   lost);
-        model.addAttribute("statsExp",    exp);
-        model.addAttribute("winRate",     (won + lost) == 0 ? 0 : Math.round(100.0 * won / (won + lost)));
-        model.addAttribute("aiTotal",     aiTotal);
-        model.addAttribute("aiAgreeRate", aiTotal == 0 ? 0 : Math.round(100.0 * aiAgree / aiTotal));
-        model.addAttribute("sidebarActive", "ORB".equals(source) ? "orb-report" : "signals");
-
-        return "signals/feed";
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("signals",     signals);
+        m.put("selToken",    token == null ? "" : token);
+        m.put("selStatus",   status == null ? "" : status);
+        m.put("selSource",   source == null ? "" : source);
+        m.put("hours",       hrs);
+        m.put("autoRefresh", props.getFeed().getAutoRefreshSeconds());
+        m.put("statsOpen",   open);
+        m.put("statsWon",    won);
+        m.put("statsLost",   lost);
+        m.put("statsExp",    exp);
+        m.put("winRate",     (won + lost) == 0 ? 0 : Math.round(100.0 * won / (won + lost)));
+        m.put("aiTotal",     aiTotal);
+        m.put("aiAgreeRate", aiTotal == 0 ? 0 : Math.round(100.0 * aiAgree / aiTotal));
+        return m;
     }
 
     @GetMapping("/api/signals/feed")

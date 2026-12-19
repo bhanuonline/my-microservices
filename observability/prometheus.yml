@@ -21,6 +21,29 @@ scrape_configs:
         labels:
           stack: 'my-microservices'
 
+  # partner-api (services/partner-api) — public partner API. Its own job because
+  # /actuator/prometheus requires Basic auth (role METRICS): its metrics carry partner names
+  # and traffic. It runs on the host (mvn spring-boot:run), not in compose, hence
+  # host.docker.internal. Dev credentials only; in a real deployment use password_file.
+  - job_name: 'partner-api'
+    metrics_path: '/actuator/prometheus'
+    basic_auth:
+      username: 'prometheus'
+      password: 'prometheus-password'
+    static_configs:
+      - targets: ['host.docker.internal:8110']
+        labels:
+          stack: 'my-microservices'
+
+  # kafka-lab (Phase 9): Kafka client metrics, spring.kafka.* timers, end-to-end latency and
+  # kafka_lab_consumer_lag. Runs on the host (mvn spring-boot:run); no auth on actuator (lab only).
+  - job_name: 'kafka-lab'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:8120']
+        labels:
+          stack: 'my-microservices'
+
   - job_name: 'prometheus'
     static_configs:
       - targets: ['localhost:9090']

@@ -1,0 +1,5088 @@
+{
+  "info": {
+    "_postman_id": "229f7843-bea1-5b6d-80ec-0bad7efca40f",
+    "name": "kafka-lab (Phases 1-10)",
+    "description": "Every endpoint of services/kafka-lab, grouped by phase, with the example values from docs/kafka/NN-*.md.\n\nSetup: docker compose -f kafka-compose.yml up -d; cd services/kafka-lab && mvn spring-boot:run (port 8120). Import this collection and kafka-lab.local.postman_environment.json.\n\nEach request checks its expected status (some deliberately expect 4xx/5xx: invalid config, overdraw, timeout). Variables like {{txRun}} and {{sagaOrderId}} are captured by earlier requests, so each folder runs top to bottom in the Collection Runner. Folder 10 needs kafka-secure-compose.yml and profile 'secure'; on the plain broker its ACL calls answer 409.\n\nKept in sync by PostmanCoverageTest (fails when an endpoint in /v3/api-docs has no request here).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Health & API docs",
+      "description": "Actuator + springdoc. Start here: if readiness is DOWN the broker is not reachable.",
+      "item": [
+        {
+          "name": "Health (all components)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": "kafkaCluster, kafkaListeners, kafkaStreams indicators (Phase 9)."
+          }
+        },
+        {
+          "name": "Readiness probe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health/readiness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health",
+                "readiness"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Liveness probe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health/liveness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health",
+                "liveness"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Prometheus scrape",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/prometheus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "prometheus"
+              ]
+            },
+            "description": "grep for kafka_lab_ and spring_kafka_ metrics."
+          }
+        },
+        {
+          "name": "OpenAPI spec",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3",
+                "api-docs"
+              ]
+            },
+            "description": "Machine-readable list of every endpoint; PostmanCoverageTest checks this collection against it."
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Basics",
+      "description": "Phase 1: String producer → topic lab.basic.messages (3 partitions) → @KafkaListener.\n\nDoc: docs/kafka/01-basics.md",
+      "item": [
+        {
+          "name": "Clear received",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/basic/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "basic",
+                "received"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send one message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const b = pm.response.json();",
+                  "pm.test('acked by the broker', () => pm.expect(b.offset).to.be.at.least(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/basic/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "basic",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"user-1\",\n  \"message\": \"hello kafka\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Returns topic/partition/offset from the broker ack."
+          }
+        },
+        {
+          "name": "Send many with the same key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/basic/send-many",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "basic",
+                "send-many"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"order-42\",\n  \"count\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Same key → same partition → ordered."
+          }
+        },
+        {
+          "name": "Send many without key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/basic/send-many",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "basic",
+                "send-many"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "No key → spread across partitions (sticky partitioner per batch)."
+          }
+        },
+        {
+          "name": "Received messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/basic/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "basic",
+                "received"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Producer",
+      "description": "Phase 2: sync/async/fire-and-forget, VipPartitioner, headers, interceptor, batching/compression benchmark.\n\nDoc: docs/kafka/02-producer.md",
+      "item": [
+        {
+          "name": "Clear received",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "received"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset interceptor stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/interceptor/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "interceptor",
+                "stats"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send sync (vip key → partition 0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/send/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "send",
+                "sync"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"vip-7\",\n  \"message\": \"priority order\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send async with headers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/send/async",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "send",
+                "async"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"order-1\",\n  \"message\": \"hi\",\n  \"eventType\": \"OrderPaid\",\n  \"correlationId\": \"c-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fire and forget",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202 or 200', () => pm.expect(pm.response.code).to.be.oneOf([202, 200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/send/fire-and-forget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "send",
+                "fire-and-forget"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"no key\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Where do keys land?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/partitioning",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "partitioning"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keys\": [\n    \"vip-1\",\n    \"vip-2\",\n    \"order-1\",\n    \"order-1\",\n    \"order-2\",\n    null,\n    null,\n    null\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Received (headers, latency)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "received"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Interceptor stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/interceptor/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "interceptor",
+                "stats"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Compare sync vs async",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/compare-sync-async?count=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "compare-sync-async"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "500"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Benchmark: linger 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/benchmark",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "benchmark"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lingerMs\": 0,\n  \"count\": 50000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Benchmark: linger 20 + 128 KB batches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/benchmark",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "benchmark"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lingerMs\": 20,\n  \"batchSize\": 131072,\n  \"count\": 50000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Benchmark: zstd",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/benchmark",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "benchmark"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"compression\": \"zstd\",\n  \"count\": 50000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Benchmark: zstd on random bytes (ratio ≈ 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/benchmark",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "benchmark"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"compression\": \"zstd\",\n  \"randomPayload\": true,\n  \"count\": 50000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Benchmark: invalid config → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/producer/benchmark",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "producer",
+                "benchmark"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acks\": \"1\",\n  \"idempotence\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "idempotence needs acks=all → ConfigException → 400 ProblemDetail."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Consumer",
+      "description": "Phase 3: groups, rebalances, manual ack/nack, filtering, batch, pause/resume, seek, offset reset.\n\nDoc: docs/kafka/03-consumer.md",
+      "item": [
+        {
+          "name": "Clear consumption log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Clear rebalance log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/rebalances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "rebalances"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Produce 30 records over 6 keys",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/produce",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "produce"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"count\": 30,\n  \"keyCount\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Produce special values (nack / filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/produce",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "produce"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"values\": [\n    \"a\",\n    \"nack-me\",\n    \"ignore-me\",\n    \"b\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consumption log (all listeners)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consumption log: manual-ack",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/log/{{listenerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "log",
+                "{{listenerId}}"
+              ]
+            },
+            "description": "listenerId = manual-ack | filter | batch | pinned | group-demo"
+          }
+        },
+        {
+          "name": "Listeners",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/listeners",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "listeners"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scale group-demo to 4 threads",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/group-demo/scale?concurrency=4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "group-demo",
+                "scale"
+              ],
+              "query": [
+                {
+                  "key": "concurrency",
+                  "value": "4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rebalance events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/rebalances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "rebalances"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scale group-demo back to 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/group-demo/scale?concurrency=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "group-demo",
+                "scale"
+              ],
+              "query": [
+                {
+                  "key": "concurrency",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pause group-demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/listeners/group-demo/pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "listeners",
+                "group-demo",
+                "pause"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lag of lab-consumer-group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/groups/lab-consumer-group/lag",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "groups",
+                "lab-consumer-group",
+                "lag"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resume group-demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/listeners/group-demo/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "listeners",
+                "group-demo",
+                "resume"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seek to beginning (replay)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/group-demo/seek?to=beginning",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "group-demo",
+                "seek"
+              ],
+              "query": [
+                {
+                  "key": "to",
+                  "value": "beginning"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seek to 1 minute ago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('oneMinuteAgo', Date.now() - 60000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/group-demo/seek?to=timestamp&value={{oneMinuteAgo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "group-demo",
+                "seek"
+              ],
+              "query": [
+                {
+                  "key": "to",
+                  "value": "timestamp"
+                },
+                {
+                  "key": "value",
+                  "value": "{{oneMinuteAgo}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seek to offset 5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/group-demo/seek?to=offset&value=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "group-demo",
+                "seek"
+              ],
+              "query": [
+                {
+                  "key": "to",
+                  "value": "offset"
+                },
+                {
+                  "key": "value",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auto.offset.reset = earliest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/offset-reset-demo?policy=earliest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "offset-reset-demo"
+              ],
+              "query": [
+                {
+                  "key": "policy",
+                  "value": "earliest"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auto.offset.reset = latest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/offset-reset-demo?policy=latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "offset-reset-demo"
+              ],
+              "query": [
+                {
+                  "key": "policy",
+                  "value": "latest"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "auto.offset.reset = none (error)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 400 or 409 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 409, 503]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/consumer/offset-reset-demo?policy=none",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "consumer",
+                "offset-reset-demo"
+              ],
+              "query": [
+                {
+                  "key": "policy",
+                  "value": "none"
+                }
+              ]
+            },
+            "description": "A new group with policy none → NoOffsetForPartitionException, reported in the response."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Serialization",
+      "description": "Phase 4: JSON with type headers, sealed hierarchies, ErrorHandlingDeserializer and poison pills.\n\nDoc: docs/kafka/04-serialization.md",
+      "item": [
+        {
+          "name": "Clear log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Order lifecycle (4 types, one topic)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/orders/flow?orderId=ORD-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "orders",
+                "flow"
+              ],
+              "query": [
+                {
+                  "key": "orderId",
+                  "value": "ORD-1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment flow (@JsonTypeInfo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/payments/flow?orderId=ORD-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "payments",
+                "flow"
+              ],
+              "query": [
+                {
+                  "key": "orderId",
+                  "value": "ORD-1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Received (handler per type)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/received",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "received"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Raw: valid payment JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/raw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "raw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"payments\",\n  \"key\": \"ORD-1\",\n  \"payload\": \"{\\\"type\\\":\\\"AUTHORIZED\\\",\\\"paymentId\\\":\\\"P1\\\",\\\"orderId\\\":\\\"ORD-1\\\",\\\"amount\\\":5,\\\"currency\\\":\\\"EUR\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Raw: unknown field (tolerated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/raw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "raw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"orders\",\n  \"key\": \"ORD-2\",\n  \"typeId\": \"orderCancelled\",\n  \"payload\": \"{\\\"orderId\\\":\\\"ORD-2\\\",\\\"reason\\\":\\\"late\\\",\\\"couponCode\\\":\\\"NEW\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Raw: poison pill (not JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/raw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "raw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"orders\",\n  \"typeId\": \"orderCreated\",\n  \"payload\": \"this is { not json\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Raw: missing type header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/raw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "raw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"orders\",\n  \"payload\": \"{\\\"orderId\\\":\\\"no-header\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Raw: unknown type id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/raw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "raw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"orders\",\n  \"typeId\": \"orderRefunded\",\n  \"payload\": \"{\\\"orderId\\\":\\\"x\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Poison pills caught",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/serde/poison-pills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "serde",
+                "poison-pills"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Error handling",
+      "description": "Phase 5: blocking retries + DLT, @RetryableTopic, DLT replay, idempotent consumer (wallet).\n\nDoc: docs/kafka/05-error-handling.md",
+      "item": [
+        {
+          "name": "Clear log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Blocking: transient ×2 then OK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/{{flow}}/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "{{flow}}",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commands\": [\n    \"TRANSIENT:2\",\n    \"OK\"\n  ],\n  \"key\": \"k1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "flow = blocking | nonblocking. Commands: OK, TRANSIENT:n, ALWAYS, FATAL."
+          }
+        },
+        {
+          "name": "Non-blocking (retry topics)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/nonblocking/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "nonblocking",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commands\": [\n    \"TRANSIENT:2\",\n    \"OK\"\n  ],\n  \"key\": \"k1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Blocking: FATAL + ALWAYS → DLT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/blocking/send",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "blocking",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commands\": [\n    \"FATAL\",\n    \"ALWAYS\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Event log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "log"
+              ]
+            },
+            "description": "Optional ?commandId=…"
+          }
+        },
+        {
+          "name": "DLT records (with exception headers)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/dlt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "dlt"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bug status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/bug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "bug"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deploy the fix",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/bug?fixed=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "bug"
+              ],
+              "query": [
+                {
+                  "key": "fixed",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Replay the blocking DLT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/dlt/replay?source=blocking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "dlt",
+                "replay"
+              ],
+              "query": [
+                {
+                  "key": "source",
+                  "value": "blocking"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Un-fix the bug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/bug?fixed=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "bug"
+              ],
+              "query": [
+                {
+                  "key": "fixed",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wallet: same event 3× (dedup)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/wallet/credit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "wallet",
+                "credit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"acc-1\",\n  \"amount\": 50,\n  \"copies\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wallet: crash after commit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/wallet/credit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "wallet",
+                "credit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"acc-1\",\n  \"amount\": 25,\n  \"crashAfterCommit\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wallet balances",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/errors/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "errors",
+                "wallet"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Transactions",
+      "description": "Phase 6: transactional producer, read_committed, consume-process-produce (EOS), delivery semantics.\n\nDoc: docs/kafka/06-transactions.md",
+      "item": [
+        {
+          "name": "Clear log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "log"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Produce in a committed tx",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/produce?mode=commit&count=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "produce"
+              ],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "commit"
+                },
+                {
+                  "key": "count",
+                  "value": "3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Produce in an aborted tx",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('txRun', pm.response.json().run);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/produce?mode=abort&count=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "produce"
+              ],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "abort"
+                },
+                {
+                  "key": "count",
+                  "value": "3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seen by read_committed vs read_uncommitted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/seen?run={{txRun}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "seen"
+              ],
+              "query": [
+                {
+                  "key": "run",
+                  "value": "{{txRun}}"
+                }
+              ]
+            },
+            "description": "Aborted run: committed 0, uncommitted 3."
+          }
+        },
+        {
+          "name": "Orders → invoices (EOS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orders\": [\n    \"ORD-1\",\n    \"ORD-2-fail\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invoices for the failing order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/invoices?order=ORD-2-fail",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "invoices"
+              ],
+              "query": [
+                {
+                  "key": "order",
+                  "value": "ORD-2-fail"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Semantics: at-most-once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/semantics/at-most-once",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "semantics",
+                "at-most-once"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Semantics: at-least-once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/semantics/at-least-once",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "semantics",
+                "at-least-once"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Semantics: at-least-once + idempotent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/tx/semantics/{{semanticsMode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "tx",
+                "semantics",
+                "{{semanticsMode}}"
+              ]
+            },
+            "description": "semanticsMode = at-most-once | at-least-once | at-least-once-idempotent | exactly-once"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Patterns",
+      "description": "Phase 7: request-reply, compacted table, ordering, event sourcing/CQRS, choreography saga.\n\nDoc: docs/kafka/07-patterns.md",
+      "item": [
+        {
+          "name": "Request-reply: price",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/price?sku=ABC&qty=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "price"
+              ],
+              "query": [
+                {
+                  "key": "sku",
+                  "value": "ABC"
+                },
+                {
+                  "key": "qty",
+                  "value": "3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Request-reply: timeout → 504",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 504', () => pm.expect(pm.response.code).to.be.oneOf([504]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/price?sku=slow-ABC",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "price"
+              ],
+              "query": [
+                {
+                  "key": "sku",
+                  "value": "slow-ABC"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Profile c1 = gold",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 202, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/profiles/c1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "profiles",
+                "c1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "gold"
+            }
+          }
+        },
+        {
+          "name": "Profile c1 = platinum",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 202, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "profiles",
+                "{{profileId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "platinum"
+            }
+          }
+        },
+        {
+          "name": "Delete profile c2 (tombstone)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 202, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/profiles/c2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "profiles",
+                "c2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Profiles (table view)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "profiles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inspect the compacted log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/profiles/inspect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "profiles",
+                "inspect"
+              ]
+            },
+            "description": "Repeat after ~30 s to see compaction."
+          }
+        },
+        {
+          "name": "Ordering: sync",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/ordering?keys=6&perKey=40&mode=sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "ordering"
+              ],
+              "query": [
+                {
+                  "key": "keys",
+                  "value": "6"
+                },
+                {
+                  "key": "perKey",
+                  "value": "40"
+                },
+                {
+                  "key": "mode",
+                  "value": "sync"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ordering: async (violations > 0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/ordering?keys=6&perKey=40&mode=async",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "ordering"
+              ],
+              "query": [
+                {
+                  "key": "keys",
+                  "value": "6"
+                },
+                {
+                  "key": "perKey",
+                  "value": "40"
+                },
+                {
+                  "key": "mode",
+                  "value": "async"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account a1: open",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/accounts/a1/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "accounts",
+                "a1",
+                "open"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account a1: deposit 100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/accounts/a1/deposit?amount=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "accounts",
+                "a1",
+                "deposit"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account a1: withdraw 30",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/accounts/a1/withdraw?amount=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "accounts",
+                "a1",
+                "withdraw"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "30"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account a1: overdraw → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/accounts/{{accountId}}/withdraw?amount=5000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "accounts",
+                "{{accountId}}",
+                "withdraw"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "5000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account a1 (read model)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/accounts/a1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "accounts",
+                "a1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rebuild projection from the log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/accounts/projection/rebuild",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "accounts",
+                "projection",
+                "rebuild"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Saga: place order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('sagaOrderId', pm.response.json().orderId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/saga/orders?sku=SKU-2&amount=5000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "saga",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "sku",
+                  "value": "SKU-2"
+                },
+                {
+                  "key": "amount",
+                  "value": "5000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Saga: order state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/patterns/saga/orders/{{sagaOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "patterns",
+                "saga",
+                "orders",
+                "{{sagaOrderId}}"
+              ]
+            },
+            "description": "Poll until COMPLETED or CANCELLED."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Kafka Streams",
+      "description": "Phase 8: enrichment joins, aggregations, windows, dedupe, interactive queries.\n\nDoc: docs/kafka/08-kafka-streams.md",
+      "item": [
+        {
+          "name": "Streams state",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/state",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "state"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Topology (describe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/topology",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "topology"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seed reference data + orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/seed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "seed"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"c1\",\n  \"name\": \"Asha\",\n  \"tier\": \"PLATINUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"p1\",\n  \"name\": \"Kafka book\",\n  \"category\": \"books\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Order ×3 (dedupe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/orders?copies=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "copies",
+                  "value": "3"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"o-100\",\n  \"customerId\": \"c1\",\n  \"productId\": \"p1\",\n  \"quantity\": 2,\n  \"amount\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentId\": \"pay-100\",\n  \"orderId\": \"o-100\",\n  \"amount\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Raw bad order (skipped)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 202', () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/orders/raw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "orders",
+                "raw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{oops"
+            }
+          }
+        },
+        {
+          "name": "Output topics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/outputs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "outputs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "IQ: customer c1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 404 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 404, 503]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "customers",
+                "{{customerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "IQ: product p1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 404 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 404, 503]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/products/p1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "products",
+                "p1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "IQ: totals of c1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 404 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 404, 503]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/customers/c1/totals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "customers",
+                "c1",
+                "totals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "IQ: all totals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/customers/totals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "customers",
+                "totals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "IQ: windowed counts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/streams/categories/books/counts?minutes=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "streams",
+                "categories",
+                "books",
+                "counts"
+              ],
+              "query": [
+                {
+                  "key": "minutes",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Admin & ops",
+      "description": "Phase 9: Admin API (topics, configs, groups, offsets), lag, metrics, tracing.\n\nDoc: docs/kafka/09-admin-ops.md",
+      "item": [
+        {
+          "name": "Cluster",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('brokerId', pm.response.json().controller.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/cluster",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "cluster"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Broker configs (filter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/brokers/{{brokerId}}/configs?filter=retention",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "brokers",
+                "{{brokerId}}",
+                "configs"
+              ],
+              "query": [
+                {
+                  "key": "filter",
+                  "value": "retention"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Topics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics?internal=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "internal",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create lab.ops.demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"lab.ops.demo\",\n  \"partitions\": 2,\n  \"replicationFactor\": 1,\n  \"configs\": {\n    \"retention.ms\": \"3600000\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Describe lab.ops.demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/{{opsTopic}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "{{opsTopic}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set max.message.bytes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/lab.ops.demo/configs/max.message.bytes?value=2048",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "lab.ops.demo",
+                "configs",
+                "max.message.bytes"
+              ],
+              "query": [
+                {
+                  "key": "value",
+                  "value": "2048"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset retention.ms to default",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/lab.ops.demo/configs/retention.ms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "lab.ops.demo",
+                "configs",
+                "retention.ms"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add partitions (→ 4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/lab.ops.demo/partitions?count=4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "lab.ops.demo",
+                "partitions"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete records before offset 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 400 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/lab.ops.demo/delete-records?partition=0&beforeOffset=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "lab.ops.demo",
+                "delete-records"
+              ],
+              "query": [
+                {
+                  "key": "partition",
+                  "value": "0"
+                },
+                {
+                  "key": "beforeOffset",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Offsets for a timestamp (1 h ago)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('oneHourAgo', Date.now() - 3600000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/lab.consumer.events/offsets?timestamp={{oneHourAgo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "lab.consumer.events",
+                "offsets"
+              ],
+              "query": [
+                {
+                  "key": "timestamp",
+                  "value": "{{oneHourAgo}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consumer groups",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "groups"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Describe lab-consumer-group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/groups/lab-consumer-group",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "groups",
+                "lab-consumer-group"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset offsets of an ACTIVE group → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409 or 200', () => pm.expect(pm.response.code).to.be.oneOf([409, 200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/groups/lab-consumer-group/reset?topic=lab.consumer.events&to=earliest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "groups",
+                "lab-consumer-group",
+                "reset"
+              ],
+              "query": [
+                {
+                  "key": "topic",
+                  "value": "lab.consumer.events"
+                },
+                {
+                  "key": "to",
+                  "value": "earliest"
+                }
+              ]
+            },
+            "description": "Stop the listener first (Phase 3: POST /kafka/consumer/listeners/group-demo/stop). to = earliest | latest | offset | timestamp (+ value)."
+          }
+        },
+        {
+          "name": "Delete an (empty) lab group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204 or 404 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/groups/lab-dlt-replayer-blocking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "groups",
+                "lab-dlt-replayer-blocking"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lag (refresh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/lag?refresh=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "lag"
+              ],
+              "query": [
+                {
+                  "key": "refresh",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kafka client metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "metrics"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trace through Kafka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const b = pm.response.json();",
+                  "pm.test('one trace id on both sides', () => pm.expect(b.consumerTraceId).to.eql(b.producerTraceId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/trace?message=hi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "trace"
+              ],
+              "query": [
+                {
+                  "key": "message",
+                  "value": "hi"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete lab.ops.demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/ops/topics/lab.ops.demo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "ops",
+                "topics",
+                "lab.ops.demo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Security",
+      "description": "Phase 10: needs kafka-secure-compose.yml + profile 'secure'. Against the plain broker the ACL/user calls answer 409 'no authorizer'.\n\nDoc: docs/kafka/10-security.md",
+      "item": [
+        {
+          "name": "Effective security config (no secrets)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "config"
+              ]
+            }
+          }
+        },
+        {
+          "name": "ACLs of kafka-lab",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls?principal=User:kafka-lab",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls"
+              ],
+              "query": [
+                {
+                  "key": "principal",
+                  "value": "User:kafka-lab"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Probe: alice produces (no ACL yet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/probe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "probe"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"alice-secret\",\n  \"mechanism\": \"PLAIN\",\n  \"topic\": \"lab.basic.messages\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Grant producer to alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls/producer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls",
+                "producer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principal\": \"User:alice\",\n  \"topic\": \"lab.basic.messages\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Grant consumer to alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls/consumer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls",
+                "consumer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principal\": \"User:alice\",\n  \"topic\": \"lab.basic.messages\",\n  \"group\": \"alice-group\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Grant transactional (topic + tx id prefix)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls/transactional",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls",
+                "transactional"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principal\": \"User:alice\",\n  \"topic\": \"lab.basic.messages\",\n  \"transactionalIdPrefix\": \"alice-tx-\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Probe: wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/probe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "probe"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"WRONG\",\n  \"mechanism\": \"PLAIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deny WRITE (deny wins)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls/deny",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls",
+                "deny"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principal\": \"User:alice\",\n  \"resourceType\": \"TOPIC\",\n  \"name\": \"lab.basic.messages\",\n  \"operation\": \"WRITE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "SCRAM user carol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 201 or 204 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 204, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/users/{{scramUser}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "users",
+                "{{scramUser}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"carol-secret\",\n  \"mechanism\": \"SCRAM-SHA-512\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "SCRAM users live in cluster metadata: this works even on a broker WITHOUT an authorizer (no ACLs needed)."
+          }
+        },
+        {
+          "name": "SCRAM users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Grant with missing topic → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls/producer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls",
+                "producer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principal\": \"User:alice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete SCRAM user carol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/users/carol?mechanism=SCRAM-SHA-512",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "users",
+                "carol"
+              ],
+              "query": [
+                {
+                  "key": "mechanism",
+                  "value": "SCRAM-SHA-512"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Revoke all ACLs of alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200 or 204 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/kafka/security/acls?principal=User:alice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kafka",
+                "security",
+                "acls"
+              ],
+              "query": [
+                {
+                  "key": "principal",
+                  "value": "User:alice"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8120",
+      "type": "string"
+    },
+    {
+      "key": "listenerId",
+      "value": "manual-ack",
+      "type": "string"
+    },
+    {
+      "key": "flow",
+      "value": "blocking",
+      "type": "string"
+    },
+    {
+      "key": "semanticsMode",
+      "value": "at-least-once-idempotent",
+      "type": "string"
+    },
+    {
+      "key": "profileId",
+      "value": "c1",
+      "type": "string"
+    },
+    {
+      "key": "accountId",
+      "value": "a1",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "c1",
+      "type": "string"
+    },
+    {
+      "key": "opsTopic",
+      "value": "lab.ops.demo",
+      "type": "string"
+    },
+    {
+      "key": "scramUser",
+      "value": "carol",
+      "type": "string"
+    },
+    {
+      "key": "txRun",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "brokerId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "sagaOrderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "oneMinuteAgo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "oneHourAgo",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

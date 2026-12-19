@@ -1,0 +1,41 @@
+/* Generated from /private/tmp/claude-501/s/901222014790/scratchpad/live-trades.inline.css: scoped under .tr-page. Edit freely. */
+.tr-page { max-width: 1200px; margin: 0 auto; padding: 20px 20px 40px; }
+.tr-page .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.tr-page .page-title { font-size: 20px; font-weight: 700; flex: 1; }
+.tr-page .btn { padding: 7px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; font: 600 12px 'Inter',sans-serif; height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+.tr-page .btn:hover { background: var(--hover,#f5f5f5); }
+.tr-page .btn.primary { background: var(--lm-primary,#2563EB); color:#fff; border-color: transparent; }
+.tr-page .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.tr-page .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; min-width: 130px; }
+.tr-page .stat-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); margin-bottom: 6px; }
+.tr-page .stat-val { font-size: 22px; font-weight: 700; }
+.tr-page .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+.tr-page .tab { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--faint); }
+.tr-page .tab.active { background: var(--lm-primary,#2563EB); color: #fff; border-color: transparent; }
+.tr-page .tbl { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.tr-page .tbl th { padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); border-bottom: 2px solid var(--border); background: var(--surface); text-align: left; }
+.tr-page .tbl td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tr-page .tbl tr:last-child td { border-bottom: none; }
+.tr-page .tbl tbody tr:hover td { background: var(--hover,#f9fafb); }
+.tr-page .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+.tr-page .b-open { background: #fef3c7; color: #92400e; }
+.tr-page .b-win { background: #d1fae5; color: #065f46; }
+.tr-page .b-loss { background: #fee2e2; color: #991b1b; }
+.tr-page .b-manual { background: var(--surface-2,#f7f9fc); color: var(--faint); border: 1px solid var(--border); }
+.tr-page .dir-long { font-weight: 800; color: #16a34a; }
+.tr-page .dir-short { font-weight: 800; color: #dc2626; }
+.tr-page .mono { font-family: 'IBM Plex Mono',monospace; }
+.tr-page .pnl-pos { color: #16a34a; font-weight: 700; }
+.tr-page .pnl-neg { color: #dc2626; font-weight: 700; }
+.tr-page .empty { text-align: center; padding: 60px 20px; color: var(--faint); }
+.tr-page .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.4); display:none; align-items:center; justify-content:center; z-index:100; }
+.tr-page .modal-backdrop.open { display:flex; }
+.tr-page .modal { background:var(--surface); border-radius:14px; padding:24px; width:360px; max-width:95vw; }
+.tr-page .modal h3 { margin:0 0 16px; font-size:16px; }
+.tr-page .field { margin-bottom:12px; }
+.tr-page .field label { display:block; font-size:12px; font-weight:600; color:var(--faint); margin-bottom:4px; }
+.tr-page .field input, .tr-page .field textarea { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font:13px 'Inter',sans-serif; box-sizing:border-box; }
+.tr-page .modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+.tr-page #toast { position:fixed; bottom:24px; right:24px; padding:10px 18px; border-radius:10px; font-size:13px; font-weight:600; z-index:999; display:none; color:#fff; }
+.tr-page #toast.ok { background:#16a34a; }
+.tr-page #toast.err { background:#dc2626; }

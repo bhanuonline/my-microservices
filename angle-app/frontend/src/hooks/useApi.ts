@@ -1,43 +1,53 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+type Options = {
+  /** Re-fetch every N ms (silently — `loading` stays false after the first load). */
+  pollMs?: number
+}
 
 /**
- * Tiny hook to fetch data on mount.
+ * Fetch on mount, optional polling, manual `reload()`.
  *
- * const { data, loading, error } = useApi(getHoldings)
+ *   const { data, loading, error, reload } = useApi(getDashboardSummary, { pollMs: 30_000 })
  *
- * Returns null for data until the request completes. If the request fails,
- * `error` is set. If the component unmounts before it finishes, state updates
- * are skipped (that's what the `alive` flag guards against).
- *
- * For anything real (caching, refetching, background updates) you'd reach
- * for React Query or SWR. This is deliberately minimal for learning.
+ * Pass a stable fetcher (a module-level function, or useCallback) — a new
+ * function identity triggers a new fetch.
  */
-export function useApi<T>(fetcher: () => Promise<T>) {
+export function useApi<T>(fetcher: () => Promise<T>, { pollMs }: Options = {}) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const alive = useRef(true)
+
+  const load = useCallback(
+    (silent: boolean) => {
+      if (!silent) setLoading(true)
+      return fetcher()
+        .then((d) => {
+          if (!alive.current) return
+          setData(d)
+          setError(null)
+        })
+        .catch((e) => {
+          if (alive.current) setError(e?.response?.data?.error ?? e?.message ?? 'Request failed')
+        })
+        .finally(() => {
+          if (alive.current) setLoading(false)
+        })
+    },
+    [fetcher]
+  )
 
   useEffect(() => {
-    let alive = true
-    setLoading(true)
-    setError(null)
-
-    fetcher()
-      .then((d) => {
-        if (alive) setData(d)
-      })
-      .catch((e) => {
-        if (alive) setError(e?.message ?? 'Request failed')
-      })
-      .finally(() => {
-        if (alive) setLoading(false)
-      })
-
+    alive.current = true
+    load(false)
+    const id = pollMs ? window.setInterval(() => load(true), pollMs) : undefined
     return () => {
-      alive = false
+      alive.current = false
+      if (id) window.clearInterval(id)
     }
-    // fetcher is intentionally not in deps — we only want to fetch once on mount.
-  }, [])
+  }, [load, pollMs])
 
-  return { data, loading, error }
+  const reload = useCallback(() => load(true), [load])
+  return { data, loading, error, reload }
 }

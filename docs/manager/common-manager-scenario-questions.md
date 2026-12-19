@@ -186,6 +186,88 @@ Top scenarios to prepare — grouped by theme. Each entry lists the question and
 
 ---
 
+## Category 8 — Quality, Code Review & Incidents
+
+### Q25. Junior developer introduces a production bug
+> "A junior developer introduces a production bug. What do you do?"
+
+**Watch for:** Fix first, blame the process not the person, coach in private, close the gap that let it through.
+
+**Answer:**
+1. **Contain the impact.** Check severity. If it's serious, roll back or turn off the feature flag. Otherwise, ship a hotfix. I pair the junior with a senior on the fix so they stay involved and aren't pushed aside.
+2. **Communicate.** Tell stakeholders and support what's affected and when it'll be fixed. In public I say "we shipped a bug". I never say "X shipped a bug".
+3. **Have a private 1:1 that's about learning, not blame.** Walk through what happened and what they'd do differently. Juniors usually feel worse than anyone, so reassure them: "Mistakes happen, what matters is how we learn."
+4. **Run a blameless RCA.** The real question is *why the system let it through*. Missing test? Weak review? No staging check? A bug in production means several people and safeguards missed it.
+5. **Prevent it from happening again.** Add the missing test case, tighten the review checklist, add a CI gate or a feature flag for risky changes.
+6. **Rebuild confidence.** Give them the next meaningful task. Don't take responsibility away from them.
+
+**One-liner:** *"I fix it first, protect the person, and fix the process. A junior's bug reaching production is a team gap, not an individual failure."*
+
+---
+
+### Q26. Reviewing code from junior team members
+> "How do you review code from junior team members?"
+
+**Watch for:** Teach, don't just correct. Explain the why, keep a balanced tone, prioritize what matters, review quickly.
+
+**Answer:**
+- **Review for correctness and design first, style last.** Let linters and formatters handle style so reviews focus on logic, edge cases, error handling, tests and security.
+- **Explain the *why*.** Instead of "change this", write "this can cause an N+1 query under load. Consider a join fetch." Link to docs or examples.
+- **Ask questions instead of giving orders.** "What happens if this list is empty?" makes them think it through.
+- **Label severity:** `blocker` / `suggestion` / `nit`, so they know what must change and what's optional.
+- **Call out what's good.** Positive reinforcement builds confidence.
+- **Keep PRs small and reviews fast.** Turnaround within the same day, because waiting hurts momentum.
+- **Pair on big gaps.** If a PR needs major rework, a 15-minute call beats 30 comments.
+- **Track recurring themes.** If the same comment keeps coming up, turn it into a checklist item, a lint rule or a learning session.
+- **Let them review too.** Juniors reviewing seniors' code learn faster.
+
+**One-liner:** *"For juniors, code review is a mentoring tool, not a gate. I explain the why, separate blockers from nits, and turn recurring comments into standards."*
+
+---
+
+### Q27. The same technical issue keeps recurring
+> "Your team repeatedly faces the same technical issue. How do you prevent recurrence?"
+
+**Watch for:** Fix root causes, not symptoms. Prefer automated prevention over relying on memory. Track action items until they're closed.
+
+**Answer:**
+1. **Make the pattern visible.** Tag incidents and tickets and track how often it happens and what it costs (hours lost, customer impact). Data gets prioritization.
+2. **Do a proper RCA.** Use the 5 Whys or a fishbone diagram to get past "the service crashed" to the real cause, for example "no connection pool limits plus no load testing."
+3. **Fix it permanently, not with a workaround.** Assign an owner and a deadline, and put it in the sprint as a real backlog item, not as side work.
+4. **Automate prevention:**
+   - Tests or contract tests for that failure mode
+   - CI checks, lint rules, static analysis
+   - Monitoring and alerts that fire *before* users notice
+   - Guardrails such as circuit breakers, rate limits and schema validation
+5. **Share the knowledge.** Write a runbook, update the coding guidelines, give a short team talk.
+6. **Close the loop.** Review RCA action items in the retro and watch whether the issue comes back.
+7. **Justify the time.** If the fix is big, I use the frequency and cost data to get capacity from the business (this connects to tech debt, Q15).
+
+**One-liner:** *"If it happens twice, it's a pattern. I find the root cause, automate the guardrail, assign an owner, and track it until the recurrence count is zero."*
+
+---
+
+### Q28. Describe a major production incident you handled
+> "Describe a major production incident you handled."
+
+**Watch for:** Calm command, a clear process (detect, mitigate, communicate, RCA), measurable outcome, lasting improvements.
+
+**Sample answer (STAR). Replace with your real incident, numbers and stack:**
+
+- **S:** "Right after a release on a peak business day, our order-processing service started timing out. About 30% of orders were failing and customers were affected."
+- **T:** "I was the release owner and incident lead. My job was to restore service, keep stakeholders informed, and make sure it didn't happen again."
+- **A:**
+  1. Opened an incident bridge and assigned roles: one person on investigation, one on comms, and me coordinating.
+  2. Checked dashboards and found the timeouts started exactly at deploy time, so **rolled back within ~15 minutes** instead of debugging live.
+  3. Sent stakeholder updates every 30 minutes: impact, ETA, workaround.
+  4. After recovery, reprocessed failed orders from the queue / DLQ so no data was lost.
+  5. Ran a blameless RCA. Root cause: a new query lacked an index and exhausted the DB connection pool under real load. Staging data volume was too small to catch it.
+- **R:** "Full service restored in about 20 minutes with zero data loss. Follow-up actions: production-like data in perf testing, connection pool and slow-query alerts, canary deployments, and a rollback checklist. We had no repeat of that class of issue afterwards."
+
+**Key lessons to say out loud:** *Roll back first, debug later. Communicate early and often. Fix the system, not the person.*
+
+---
+
 ## Top 10 Priority List (Prepare These First)
 
 ```

@@ -1,0 +1,21 @@
+# Load-test overrides (passed with --spring.config.additional-location; NOT packaged in the jar).
+# Everything else (security, validation, idempotency, logging) runs exactly as configured.
+partner-api:
+  rate-limit:
+    plans:
+      # The partner the throughput scenarios use: a plan large enough that load, not the
+      # limiter, is what's measured.
+      "[partner-load]":
+        capacity: 1000000
+        window: PT1M
+      # The partner the rate-limit scenario uses: 60 per minute = 1 per second, burst 60.
+      "[partner-load-throttled]":
+        capacity: 60
+        window: PT1M
+
+management:
+  tracing:
+    # No Zipkin in the local load setup: exporting every span to a dead endpoint adds noise and
+    # cost that production wouldn't have. Set to your production rate when Zipkin is running.
+    sampling:
+      probability: 0.0

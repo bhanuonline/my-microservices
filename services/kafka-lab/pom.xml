@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        kafka-lab — a dedicated, hands-on Kafka playground. Every Kafka concept
+        (producer, consumer, serialization, errors/DLT, transactions, streams,
+        admin, testing) lives in its own package with REST endpoints to trigger it.
+
+        Standalone on purpose: no common-lib, Eureka or config-server. Only needs
+        the broker from kafka-compose.yml:
+
+            docker compose -f kafka-compose.yml up -d
+            mvn -pl services/kafka-lab spring-boot:run
+            open http://localhost:8120/swagger-ui.html   (Kafka UI: http://localhost:8085)
+    -->
+    <parent>
+        <groupId>com.example</groupId>
+        <artifactId>my-microservices</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>kafka-lab</artifactId>
+    <name>kafka-lab</name>
+    <description>Dedicated Kafka learning service (Spring for Apache Kafka)</description>
+
+    <dependencies>
+        <!-- Web + validation (REST endpoints that trigger each demo) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Spring for Apache Kafka: KafkaTemplate, @KafkaListener, KafkaAdmin.
+             Version managed by the Spring Boot BOM (3.1.x for Boot 3.2). -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
+        <!-- Phase 5: idempotent consumer = processed-events table in the SAME DB transaction as the
+             business update. In-memory H2, so still no infrastructure needed. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Phase 8: Kafka Streams (version from the Boot BOM = same as kafka-clients). Brings RocksDB
+             (rocksdbjni) for persistent state stores. Spring Kafka adds @EnableKafkaStreams /
+             StreamsBuilderFactoryBean on top. -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-streams</artifactId>
+        </dependency>
+
+        <!-- Phase 9: observability (same stack as order-service; versions from the Boot BOM).
+             Actuator comes from the parent pom.
+             prometheus → /actuator/prometheus · brave bridge → trace ids + W3C traceparent propagation
+             (Kafka headers too, once observation is enabled) · zipkin reporter → span export -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.zipkin.reporter2</groupId>
+            <artifactId>zipkin-reporter-brave</artifactId>
+        </dependency>
+
+        <!-- OpenAPI 3 + Swagger UI (version pinned in parent) -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
+
+        <!-- In-JVM broker for tests: no Docker needed -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Phase 8: TopologyTestDriver — runs a topology in-process, no broker at all -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-streams-test-utils</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Phase 11: Testcontainers — a REAL Kafka in Docker (versions from the Spring Boot BOM: 1.19.x).
+             Tests using it are skipped automatically when Docker is not available. -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>kafka</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- SpringApplication.from(..).with(..) dev-time runner + container beans in test configs -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

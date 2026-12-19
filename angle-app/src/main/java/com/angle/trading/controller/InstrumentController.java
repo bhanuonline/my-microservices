@@ -18,6 +18,7 @@ import java.util.Map;
  *
  *   GET  /api/instruments/lookup?symbol=NIFTY28AUG2624700CE
  *   GET  /api/instruments/lookup-by-token?token=48601
+ *   GET  /api/instruments/search?q=hdfc              (autocomplete, max 15; React pages)
  *   GET  /api/instruments/option?underlying=NIFTY&expiry=2026-08-28&strike=24700&type=CE
  *   GET  /api/instruments/expiries?underlying=NIFTY
  *   GET  /api/instruments/option-chain?underlying=NIFTY&expiry=2026-08-28
@@ -37,6 +38,31 @@ public class InstrumentController {
         return instruments.findBySymbol(symbol)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Autocomplete for any signed-in user: exact token first, else symbol/name
+     * substring. Same rows as the admin-only /admin/instruments/lookup.
+     * (The classic live/* pages call /api/instruments/admin/lookup, which never existed.)
+     */
+    @GetMapping("/search")
+    public List<Map<String, String>> search(@RequestParam("q") String query) {
+        if (query == null || query.isBlank()) return List.of();
+        var byToken = instruments.findByToken(query.trim());
+        if (byToken.isPresent()) return List.of(searchRow(byToken.get()));
+        return instruments.searchByNameOrSymbol(query.trim().toLowerCase(), 15).stream()
+                .map(InstrumentController::searchRow)
+                .toList();
+    }
+
+    private static Map<String, String> searchRow(Instrument i) {
+        Map<String, String> m = new java.util.HashMap<>();
+        m.put("token",    i.token());
+        m.put("symbol",   i.symbol());
+        m.put("name",     i.name());
+        m.put("exchange", i.exchSeg() == null ? "" : i.exchSeg());
+        m.put("expiry",   i.expiry());
+        return m;
     }
 
     @GetMapping("/lookup-by-token")
